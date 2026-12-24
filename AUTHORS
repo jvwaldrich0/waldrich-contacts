@@ -1,0 +1,8 @@
+Joao V. Waldrich <contact@waldrich.lu>
+
+The storage, the synchronization, the sign-in at Google and the keyring come from Vitro Calendar, and the confined reader of pictures from Vitro Images and Vitro Markdown, by the same author.
+Glyphs from Material Symbols, by Google (Apache-2.0, see LICENSES/material-symbols.txt)
+Used as libraries: Qt (LGPL-3.0), KWindowSystem (KDE, LGPL-2.1-or-later), libsecret (GNOME, LGPL-2.1-or-later) for the passwords, and libpsl (MIT) to know which addresses belong together.
+
+What it does was compared with the documentation of KAddressBook and Merkuro Contact (KDE) and GNOME Contacts. No code of theirs is here.
+The portraits in docs/ were drawn for it.

@@ -1,0 +1,1045 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "desk.h"
+
+#include <QCryptographicHash>
+#include <QDirIterator>
+#include <QStandardPaths>
+#include <QTemporaryDir>
+#include <QTest>
+
+class TstSync : public QObject
+{
+    Q_OBJECT
+
+private Q_SLOTS:
+    void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
+
+    void bothWays()
+    {
+        Server server;
+        server.put("a.vcf", vcard("a", "A"));
+        server.put("b.vcf", vcard("b", "B"));
+        Desk desk(&server);
+        QCOMPARE(desk.add(server), QString());
+        QCOMPARE(desk.titles(), (QStringList{u"A"_s, u"B"_s}));
+        QCOMPARE(desk.store->folder(desk.work())->name, u"Work"_s);
+        QCOMPARE(desk.sync->status(desk.account).state, u"fine"_s);
+        // from here
+        desk.make(u"C"_s);
+        desk.rename(u"A"_s, u"A2"_s);
+        desk.remove(u"B"_s);
+        desk.settle();
+        QCOMPARE(server.count(), 2);
+        QVERIFY(server.data("a.vcf").contains("FN:A2"));
+        QVERIFY(server.data("b.vcf").isEmpty());
+        QCOMPARE(desk.store->unsent(desk.account), 0);
+        // from there
+        server.put("a.vcf", vcard("a", "A3"));
+        server.put("d.vcf", vcard("d", "D"));
+        desk.round();
+        QCOMPARE(desk.titles(), (QStringList{u"A3"_s, u"C"_s, u"D"_s}));
+        server.drop("d.vcf");
+        desk.round();
+        QCOMPARE(desk.titles(), (QStringList{u"A3"_s, u"C"_s}));
+        // nothing new is one small question
+        server.log.clear();
+        desk.round();
+        QCOMPARE(server.log.size(), AsGoogle ? 2 : 1); // a token for the hour, and this one
+        QCOMPARE(desk.told(), QStringList());
+    }
+
+    void withoutThisOrThat_data()
+    {
+        QTest::addColumn<QString>("what");
+        for (const char *one : {"sync", "tags", "weak", "tagOnPut", "rewrites", "multiget", "all"})
+            QTest::newRow(one) << QString::fromLatin1(one);
+    }
+    void withoutThisOrThat()
+    {
+        QFETCH(QString, what);
+        const bool all = what == "all"_L1;
+        Server server;
+        server.hasSync = !(all || what == "sync"_L1);
+        server.hasTags = !(all || what == "tags"_L1);
+        server.weak = what == "weak"_L1;
+        server.tagOnPut = !(all || what == "tagOnPut"_L1);
+        server.rewrites = all || what == "rewrites"_L1;
+        server.multiget = !(all || what == "multiget"_L1);
+        server.put("a.vcf", vcard("a", "A"));
+        server.put("b.vcf", vcard("b", "B"));
+        Desk desk(&server);
+        QCOMPARE(desk.add(server), QString());
+        desk.make(u"C"_s);
+        desk.rename(u"A"_s, u"A2"_s);
+        desk.remove(u"B"_s);
+        desk.settle();
+        desk.round();
+        QCOMPARE(desk.titles(), (QStringList{u"A2"_s, u"C"_s}));
+        QCOMPARE(server.count(), 2);
+        QVERIFY(server.data("a.vcf").contains("FN:A2"));
+        QCOMPARE(desk.store->unsent(desk.account), 0);
+        // changed there while it is changed here: seen also without tags
+        server.put("a.vcf", vcard("a", "Theirs"));
+        desk.rename(u"A2"_s, u"Mine"_s);
+        desk.settle();
+        QCOMPARE(desk.keeper->conflicts().size(), 1);
+        QVERIFY(server.data("a.vcf").contains("Theirs"));
+        desk.rename(u"C"_s, u"C2"_s);
+        desk.rename(u"C2"_s, u"C3"_s);
+        desk.settle();
+        desk.round();
+        QCOMPARE(desk.store->unsent(desk.account), 1); // only the one that waits for the person
+        QCOMPARE(desk.told(), QStringList());
+    }
+
+    void changedOnBothSides_data()
+    {
+        QTest::addColumn<QString>("how");
+        QTest::addColumn<QStringList>("here");
+        QTest::newRow("mine") << u"mine"_s << QStringList{u"Mine"_s};
+        QTest::newRow("theirs") << u"theirs"_s << QStringList{u"Theirs"_s};
+        QTest::newRow("both") << u"both"_s << QStringList{u"Mine"_s, u"Theirs"_s};
+    }
+    void changedOnBothSides()
+    {
+        QFETCH(QString, how);
+        QFETCH(QStringList, here);
+        Server server;
+        server.put("a.vcf", vcard("a", "A"));
+        Desk desk(&server);
+        QCOMPARE(desk.add(server), QString());
+        server.put("a.vcf", vcard("a", "Theirs"));
+        desk.rename(u"A"_s, u"Mine"_s);
+        desk.settle();
+        QCOMPARE(desk.titles(), QStringList{u"Mine"_s});
+        QVERIFY(server.data("a.vcf").contains("Theirs")); // neither is lost
+        const QJsonArray asked = desk.keeper->conflicts();
+        QCOMPARE(asked.size(), 1);
+        QCOMPARE(asked[0]["mine"_L1]["name"_L1].toString(), u"Mine"_s);
+        QCOMPARE(asked[0]["theirs"_L1]["name"_L1].toString(), u"Theirs"_s);
+        desk.open(); // it is still asked after a restart
+        desk.round();
+        QCOMPARE(desk.keeper->conflicts().size(), 1);
+        desk.sync->resolve(asked[0]["id"_L1].toInteger(), how);
+        desk.settle();
+        desk.round();
+        QCOMPARE(desk.keeper->conflicts().size(), 0);
+        QCOMPARE(desk.titles(), here);
+        QCOMPARE(server.count(), int(here.size()));
+        if (how == "mine"_L1)
+            QVERIFY(server.data("a.vcf").contains("FN:Mine"));
+        QCOMPARE(desk.store->unsent(desk.account), 0);
+    }
+
+    void sameChangeOnBothSides()
+    {
+        Server server;
+        server.put("a.vcf", vcard("a", "A"));
+        Desk desk(&server);
+        QCOMPARE(desk.add(server), QString());
+        desk.rename(u"A"_s, u"Same"_s);
+        server.put("a.vcf", vcard("a", "Same"));
+        desk.settle();
+        QCOMPARE(desk.keeper->conflicts().size(), 0);
+        QCOMPARE(desk.store->unsent(desk.account), 0);
+        // and the server only wrote it another way
+        server.put("a.vcf", vcard("a", "Same", "REV:20250909T000000Z\nPRODID:-//x"));
+        desk.rename(u"Same"_s, u"Again"_s);
+        desk.settle();
+        desk.settle();
+        QCOMPARE(desk.keeper->conflicts().size(), 0);
+        QVERIFY(server.data("a.vcf").contains("FN:Again"));
+    }
+
+    void deletedOnOneSide()
+    {
+        Server server;
+        server.put("a.vcf", vcard("a", "A"));
+        server.put("b.vcf", vcard("b", "B"));
+        Desk desk(&server);
+        QCOMPARE(desk.add(server), QString());
+        // deleted here, changed there: the change stays
+        server.put("a.vcf", vcard("a", "New there"));
+        desk.remove(u"A"_s);
+        // changed here, deleted there: the change stays
+        server.drop("b.vcf");
+        desk.rename(u"B"_s, u"New here"_s);
+        desk.settle();
+        desk.round();
+        QCOMPARE(desk.titles(), (QStringList{u"New here"_s, u"New there"_s}));
+        QCOMPARE(server.count(), 2);
+        QCOMPARE(desk.told(), (QStringList{u"back"_s, u"kept"_s}));
+        // deleted on both: nothing to tell
+        server.drop("a.vcf");
+        desk.remove(u"New there"_s);
+        desk.settle();
+        desk.round();
+        QCOMPARE(desk.titles(), QStringList{u"New here"_s});
+        QCOMPARE(desk.told().size(), 2);
+        QCOMPARE(desk.store->unsent(desk.account), 0);
+    }
+
+    void offlineAndBack()
+    {
+        Server server;
+        server.put("a.vcf", vcard("a", "A"));
+        Desk desk(&server);
+        QCOMPARE(desk.add(server), QString());
+        const quint16 port = server.serverPort();
+        server.off();
+        desk.make(u"One"_s);
+        desk.make(u"Two"_s);
+        desk.rename(u"A"_s, u"A2"_s);
+        desk.remove(u"One"_s);
+        QCOMPARE(desk.store->unsent(desk.account), 3);
+        desk.settle();
+        QCOMPARE(desk.sync->status(desk.account).state, u"offline"_s);
+        // it asks less and less, and never all the time
+        QList<qint64> waits;
+        for (int i = 0; i < 9; ++i) {
+            waits << (desk.sync->next() - desk.clock.up) / Sync::Minute;
+            desk.clock.up = desk.sync->next();
+            desk.sync->check();
+            desk.settle();
+        }
+        QCOMPARE(waits, (QList<qint64>{1, 2, 4, 8, 16, 32, 60, 60, 60}));
+        desk.open(); // the changes are there after a restart
+        QCOMPARE(desk.titles(), (QStringList{u"A2"_s, u"Two"_s}));
+        QVERIFY(server.listen(QHostAddress::LocalHost, port));
+        desk.sync->now();
+        desk.settle();
+        QCOMPARE(desk.store->unsent(desk.account), 0);
+        QCOMPARE(server.count(), 2);
+        QVERIFY(server.data("a.vcf").contains("FN:A2"));
+        QCOMPARE(desk.told(), QStringList());
+    }
+
+    // The connection breaks at the n-th request, before or after the server did it. In the end both have the same, once.
+    void breaksAnywhere_data()
+    {
+        QTest::addColumn<int>("at");
+        QTest::addColumn<QString>("how");
+        for (const char *how : {"before", "after", "half", "500", "503", "garbage"})
+            for (int at = 0; at < 9; ++at)
+                QTest::addRow("%s %d", how, at) << at << QString::fromLatin1(how);
+    }
+    void breaksAnywhere()
+    {
+        QFETCH(int, at);
+        QFETCH(QString, how);
+        Server server;
+        server.tagOnPut = at % 2;
+        server.says = at % 3; // Google: where it put a new one
+        for (const char *one : {"a", "b", "c", "d"})
+            server.put(QByteArray(one) + ".vcf", vcard(one, QByteArray(one).toUpper()));
+        Desk desk(&server);
+        QCOMPARE(desk.add(server), QString());
+        desk.make(u"New1"_s);
+        desk.make(u"New2"_s);
+        desk.rename(u"A"_s, u"A2"_s);
+        desk.remove(u"B"_s);
+        server.put("c.vcf", vcard("c", "C2"));
+        server.drop("d.vcf");
+        server.put("e.vcf", vcard("e", "E"));
+        int n = 0;
+        server.trick = [&](QTcpSocket *s, const QByteArray &method, const QByteArray &path, const QByteArray &body) {
+            if (n++ != at)
+                return false;
+            if (how == "after"_L1 && (method == "PUT" || method == "DELETE" || method == "POST")) { // it was done, and nobody hears of it
+                if (method == "POST")
+                    server.create(body);
+                else if (method == "PUT")
+                    server.put(path.mid(Work.size()), body);
+                else
+                    server.drop(path.mid(Work.size()));
+            }
+            if (how == "500"_L1 || how == "503"_L1)
+                server.say(s, how.toInt(), {}, "Retry-After: 120\r\n");
+            else if (how == "garbage"_L1)
+                server.say(s, method == "PUT" || method == "DELETE" || method == "POST" ? 502 : 207, "<html>Sign in<br></html>");
+            else if (how == "half"_L1)
+                s->write("HTTP/1.1 207 X\r\nContent-Length: 5000\r\n\r\n<?xml version=\"1.0\"?><d:multistatus xmlns:d=\"DAV:\">");
+            s->flush();
+            if (how == "before"_L1 || how == "after"_L1 || how == "half"_L1)
+                s->disconnectFromHost();
+            return true;
+        };
+        desk.sync->now();
+        desk.settle();
+        for (int i = 0; i < 4; ++i)
+            desk.round();
+        QCOMPARE(desk.titles(), (QStringList{u"A2"_s, u"C2"_s, u"E"_s, u"New1"_s, u"New2"_s}));
+        QCOMPARE(server.count(), 5);
+        QVERIFY(server.data("a.vcf").contains("FN:A2"));
+        QCOMPARE(desk.store->unsent(desk.account), 0);
+        QCOMPARE(desk.keeper->conflicts().size(), 0);
+        QCOMPARE(desk.store->count(desk.work()), 5);
+    }
+
+    void restartsAnywhere() // this program ends at each moment of a synchronization
+    {
+        for (int at = 0; at < 14; ++at) {
+            Server server;
+            server.put("a.vcf", vcard("a", "A"));
+            server.put("b.vcf", vcard("b", "B"));
+            Desk desk(&server);
+            QCOMPARE(desk.add(server), QString());
+            desk.make(u"New"_s);
+            desk.rename(u"A"_s, u"A2"_s);
+            desk.remove(u"B"_s);
+            server.put("c.vcf", vcard("c", "C"));
+            server.log.clear();
+            desk.sync->now();
+            (void)QTest::qWaitFor([&] { return server.log.size() >= at || desk.sync->status(desk.account).state != "syncing"_L1; });
+            desk.open();
+            desk.sync->now();
+            desk.settle();
+            desk.round();
+            QCOMPARE(desk.titles(), (QStringList{u"A2"_s, u"C"_s, u"New"_s}));
+            QCOMPARE(server.count(), 3);
+            QCOMPARE(desk.store->unsent(desk.account), 0);
+        }
+    }
+
+    void changedAgainOnTheWay()
+    {
+        Server server;
+        server.put("a.vcf", vcard("a", "A"));
+        Desk desk(&server);
+        QCOMPARE(desk.add(server), QString());
+        desk.make(u"New"_s);
+        desk.rename(u"A"_s, u"A2"_s);
+        server.trick = [&](QTcpSocket *, const QByteArray &method, const QByteArray &path, const QByteArray &) {
+            const bool puts = method == "PUT" || method == "POST";
+            if (puts && path.endsWith("/a.vcf") && desk.find(u"A2"_s))
+                desk.rename(u"A2"_s, u"A3"_s);
+            else if (puts && desk.find(u"New"_s))
+                desk.remove(u"New"_s); // the server gets it a moment after it was deleted here
+            return false;
+        };
+        desk.settle();
+        desk.round();
+        QCOMPARE(desk.titles(), QStringList{u"A3"_s});
+        QCOMPARE(server.count(), 1);
+        QVERIFY(server.data("a.vcf").contains("FN:A3"));
+        QCOMPARE(desk.keeper->conflicts().size(), 0);
+    }
+
+    void emptyByMistake()
+    {
+        Server server;
+        server.hasSync = false;
+        for (int i = 0; i < 20; ++i)
+            server.put(QByteArray::number(i) + ".vcf", vcard(QByteArray::number(i), "E" + QByteArray::number(i)));
+        Desk desk(&server);
+        QCOMPARE(desk.add(server), QString());
+        QCOMPARE(desk.titles().size(), 20);
+        const auto files = server.files;
+        // 1. an empty list, and the files are there: nothing goes away, whatever the person says
+        server.trick = [&](QTcpSocket *s, const QByteArray &method, const QByteArray &path, const QByteArray &) {
+            if (method != "PROPFIND" || path != Work)
+                return false;
+            server.say(s, 207, Server::multi({}));
+            return true;
+        };
+        ++server.revision;
+        desk.round();
+        QCOMPARE(desk.titles().size(), 20);
+        QVERIFY(!desk.store->folder(desk.work())->doubt.isEmpty());
+        desk.sync->answer(desk.work(), true);
+        desk.settle();
+        QCOMPARE(desk.titles().size(), 20);
+        // 2. the server heals: nobody has to answer any more
+        desk.store->begin();
+        Folder folder = *desk.store->folder(desk.work());
+        folder.tag = u"old"_s;
+        desk.store->save(folder);
+        desk.store->commit();
+        desk.round();
+        server.trick = {};
+        desk.round();
+        QVERIFY(desk.store->folder(desk.work())->doubt.isEmpty());
+        // 3. they are really gone: asked, and then done
+        for (auto &file : server.files)
+            file.gone = true;
+        ++server.revision;
+        desk.round();
+        QCOMPARE(desk.titles().size(), 20);
+        QCOMPARE(desk.store->folder(desk.work())->doubt.value("gone"_L1).toInt(), 20);
+        desk.sync->answer(desk.work(), true);
+        desk.settle();
+        QCOMPARE(desk.titles().size(), 0);
+        QVERIFY(desk.store->folder(desk.work())->doubt.isEmpty());
+    }
+
+    void emptyAndPutBack()
+    {
+        for (const bool sync : {true, false}) {
+            Server server;
+            server.hasSync = sync;
+            for (int i = 0; i < 8; ++i)
+                server.put(QByteArray::number(i) + ".vcf", vcard("u" + QByteArray::number(i), "E" + QByteArray::number(i)));
+            Desk desk(&server);
+            QCOMPARE(desk.add(server), QString());
+            for (int i = 0; i < 8; ++i)
+                server.drop(QByteArray::number(i) + ".vcf");
+            desk.round();
+            desk.round();
+            QCOMPARE(desk.titles().size(), 8);
+            desk.sync->answer(desk.work(), false);
+            desk.settle();
+            desk.round();
+            QCOMPARE(desk.titles().size(), 8);
+            QCOMPARE(server.count(), 8);
+            QCOMPARE(desk.store->unsent(desk.account), 0);
+        }
+    }
+
+    void oneMissingFromTheList() // it is there all the same
+    {
+        Server server;
+        server.hasSync = false;
+        for (const char *one : {"a", "b", "c", "d"})
+            server.put(QByteArray(one) + ".vcf", vcard(one, one));
+        Desk desk(&server);
+        QCOMPARE(desk.add(server), QString());
+        server.trick = [&](QTcpSocket *s, const QByteArray &method, const QByteArray &path, const QByteArray &) {
+            if (method != "PROPFIND" || path != Work)
+                return false;
+            server.say(s, 207, Server::multi("<d:response><d:href>" + Work + "a.vcf</d:href><d:propstat><d:prop><d:getetag>" + server.files[Work + "a.vcf"].tag + "</d:getetag></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"
+                                             "<d:response><d:href>" + Work + "b.vcf</d:href><d:propstat><d:prop><d:getetag>" + server.files[Work + "b.vcf"].tag + "</d:getetag></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"));
+            return true;
+        };
+        ++server.revision;
+        desk.round();
+        QCOMPARE(desk.titles().size(), 4);
+        server.files[Work + "d.vcf"].gone = true;
+        ++server.revision;
+        desk.round();
+        QCOMPARE(desk.titles(), (QStringList{u"a"_s, u"b"_s, u"c"_s}));
+    }
+
+    void forgottenToken()
+    {
+        Server server;
+        server.put("a.vcf", vcard("a", "A"));
+        server.put("b.vcf", vcard("b", "B"));
+        server.put("c.vcf", vcard("c", "C"));
+        Desk desk(&server);
+        QCOMPARE(desk.add(server), QString());
+        server.put("a.vcf", vcard("a", "A2"));
+        server.drop("b.vcf");
+        server.oldest = server.revision;
+        desk.round();
+        QCOMPARE(desk.titles(), (QStringList{u"A2"_s, u"C"_s}));
+        QCOMPARE(desk.sync->status(desk.account).state, u"fine"_s);
+    }
+
+    void manyInPages()
+    {
+        Server server;
+        server.page = 7;
+        Desk desk(&server);
+        server.put("first.vcf", vcard("first", "first"));
+        QCOMPARE(desk.add(server), QString());
+        for (int i = 0; i < 130; ++i)
+            server.put(QByteArray::number(i) + ".vcf", vcard(QByteArray::number(i), QByteArray::number(i)));
+        desk.round();
+        QCOMPARE(desk.titles().size(), 131);
+        QVERIFY(std::none_of(server.log.begin(), server.log.end(), [](const QByteArray &one) { return one.startsWith("GET ") && one.endsWith(".vcf"); }));
+    }
+
+    void bookGone()
+    {
+        Server server;
+        server.put("a.vcf", vcard("a", "A"));
+        Desk desk(&server);
+        QCOMPARE(desk.add(server), QString());
+        server.book = false;
+        desk.round();
+        QCOMPARE(desk.titles(), QStringList{u"A"_s});
+        QCOMPARE(desk.told(), QStringList{u"folder"_s});
+        desk.round();
+        QCOMPARE(desk.told().size(), 1);
+        server.book = true;
+        desk.round();
+        QCOMPARE(desk.store->folder(desk.work())->state, QString());
+        QCOMPARE(desk.titles(), QStringList{u"A"_s});
+        server.book = false;
+        desk.round();
+        desk.keeper->removeBook(desk.work()); // now it can go
+        QCOMPARE(desk.keeper->problem(), QString());
+        QCOMPARE(desk.titles(), QStringList());
+    }
+
+    void refusedOne()
+    {
+        Server server;
+        Desk desk(&server);
+        QCOMPARE(desk.add(server), QString());
+        server.trick = [&](QTcpSocket *s, const QByteArray &method, const QByteArray &, const QByteArray &body) {
+            if ((method != "PUT" && method != "POST") || !body.contains("Bad"))
+                return false;
+            server.say(s, 403);
+            return true;
+        };
+        desk.make(u"Bad"_s);
+        desk.make(u"Good"_s);
+        desk.settle();
+        for (int i = 0; i < 3; ++i)
+            desk.round();
+        QCOMPARE(server.count(), 1);
+        QCOMPARE(int(std::count_if(server.log.begin(), server.log.end(), [](const QByteArray &one) { return one.startsWith("PUT ") || one == "POST " + Work; })), AsGoogle ? 4 : 2); // not again and again
+        QCOMPARE(desk.titles(), (QStringList{u"Bad"_s, u"Good"_s}));
+        QCOMPARE(desk.keeper->refused().size(), 1);
+        QCOMPARE(desk.told(), QStringList{u"refused"_s});
+        desk.rename(u"Bad"_s, u"Better"_s);
+        desk.settle();
+        QCOMPARE(server.count(), 2);
+        QCOMPARE(desk.keeper->refused().size(), 0);
+    }
+
+    void alwaysNo() // a server that says 412 for ever isn't asked for ever
+    {
+        Server server;
+        server.put("a.vcf", vcard("a", "A"));
+        Desk desk(&server);
+        QCOMPARE(desk.add(server), QString());
+        server.trick = [&](QTcpSocket *s, const QByteArray &method, const QByteArray &, const QByteArray &) {
+            if (method != "PUT")
+                return false;
+            server.say(s, 412);
+            return true;
+        };
+        desk.rename(u"A"_s, u"B"_s);
+        desk.settle();
+        QVERIFY(desk.sync->next() - desk.clock.up > Sync::Minute);
+        QVERIFY2(server.asked("PUT") < 10, qPrintable(QString::number(server.asked("PUT"))));
+        QCOMPARE(desk.titles(), QStringList{u"B"_s});
+        QCOMPARE(desk.store->unsent(desk.account), 1);
+    }
+
+    void readOnly()
+    {
+        Server server;
+        server.writable = false;
+        server.put("a.vcf", vcard("a", "A"));
+        Desk desk(&server);
+        QCOMPARE(desk.add(server), QString());
+        desk.keeper->save({{u"id"_s, desk.find(u"A"_s)}, {u"first"_s, u"B"_s}});
+        QVERIFY(!desk.keeper->problem().isEmpty());
+        QCOMPARE(desk.titles(), QStringList{u"A"_s});
+    }
+
+    void brokenOneThere()
+    {
+        Server server;
+        server.put("a.vcf", vcard("a", "A"));
+        server.put("b.vcf", vcard("b", "B"));
+        Desk desk(&server);
+        QCOMPARE(desk.add(server), QString());
+        server.put("a.vcf", "<html>oops</html>");
+        server.put("b.vcf", vcard("b", "B2"));
+        server.put("t.vcf", "BEGIN:VCARD\r\nVERSION:3.0\r\nEND:VCARD\r\n");
+        desk.round();
+        QCOMPARE(desk.titles(), (QStringList{u"A"_s, u"B2"_s})); // the old one stays, the others go on
+        QCOMPARE(desk.store->count(desk.work()), 2);
+    }
+
+    void password()
+    {
+        if (AsGoogle)
+            QSKIP("not of Google");
+        Server server;
+        Desk desk;
+        QVERIFY(desk.add(server.url(), {{u"password"_s, u"wrong"_s}}).contains("name and password"_L1));
+        QCOMPARE(desk.store->accounts().size(), 0);
+        QCOMPARE(desk.secrets.all.size(), 0);
+        QCOMPARE(desk.add(server.url()), QString());
+        QVERIFY(!desk.add(server.url()).isEmpty()); // twice is once
+        QCOMPARE(desk.store->accounts().size(), 1);
+        desk.account = desk.store->accounts().first().id;
+        // changed on the server: asked once in an hour, not each minute
+        server.wrongPassword = true;
+        server.log.clear();
+        desk.round();
+        QCOMPARE(desk.sync->status(desk.account).state, u"password"_s);
+        QCOMPARE(desk.sync->next() - desk.clock.up, 60 * Sync::Minute);
+        QCOMPARE(server.log.size(), 1);
+        server.wrongPassword = false;
+        QString said = u"?"_s;
+        desk.sync->setPassword(desk.account, u"secret"_s, [&](const QString &problem) { said = problem; });
+        QTRY_COMPARE(said, QString());
+        desk.settle();
+        QCOMPARE(desk.sync->status(desk.account).state, u"fine"_s);
+        // it isn't in the files
+        desk.store->backup(QDate(2030, 1, 1));
+        for (QDirIterator it(desk.own.path(), QDir::Files, QDirIterator::Subdirectories); it.hasNext();) {
+            QFile file(it.next());
+            QVERIFY(file.open(QIODevice::ReadOnly));
+            QVERIFY2(!file.readAll().contains("secret"), qPrintable(file.fileName()));
+        }
+        // the keyring doesn't open
+        desk.secrets.broken = u"locked"_s;
+        desk.open();
+        desk.sync->now();
+        desk.settle();
+        QCOMPARE(desk.sync->status(desk.account).problem, u"locked"_s);
+        QVERIFY(desk.sync->remove(desk.account));
+        QCOMPARE(desk.secrets.all.size(), 0);
+        QCOMPARE(desk.store->folders().size(), 1);
+        QCOMPARE(desk.sync->next(), 0);
+        QVERIFY(desk.sync->remove({})); // no account: what is only here stays
+        QCOMPARE(desk.store->folders().size(), 1);
+    }
+
+    void whereThePasswordGoes()
+    {
+        if (AsGoogle)
+            QSKIP("not of Google");
+        Desk desk;
+        QCOMPARE(desk.add(u"http://example.invalid/dav"_s), u"plain"_s); // not without asking
+        QCOMPARE(Dav::address(u"cloud.example.org"_s), QUrl(u"https://cloud.example.org/"_s));
+        for (const QString &bad : {u""_s, u"ftp://x/"_s, u"file:///etc/passwd"_s, u"https://"_s, u"javascript://x"_s})
+            QVERIFY2(!Dav::address(bad).isValid(), qPrintable(bad));
+        Dav dav(Dav::Contacts);
+        dav.setServer(QUrl(u"https://dav.example.co.uk/"_s), u"me"_s, u"x"_s, false);
+        QVERIFY(dav.allowed(QUrl(u"https://dav.example.co.uk/b"_s)));
+        QVERIFY(dav.allowed(QUrl(u"https://p12.example.co.uk/"_s))); // of the same house
+        QVERIFY(!dav.allowed(QUrl(u"http://dav.example.co.uk/"_s)));
+        QVERIFY(!dav.allowed(QUrl(u"https://other.co.uk/"_s)));
+        QVERIFY(!dav.allowed(QUrl(u"https://example.co.uk.evil.org/"_s)));
+        QVERIFY(!dav.allowed(QUrl(u"http://127.0.0.1/"_s)));
+        dav.setServer(QUrl(u"http://nas.lan/"_s), u"me"_s, u"x"_s, true);
+        QVERIFY(dav.allowed(QUrl(u"http://nas.lan/x"_s)));
+        QVERIFY(!dav.allowed(QUrl(u"http://nas2.lan/x"_s)));
+
+        // a server that sends us to another one: the password doesn't go along
+        Server evil, server;
+        server.trick = [&](QTcpSocket *s, const QByteArray &, const QByteArray &, const QByteArray &) {
+            server.say(s, 302, {}, "Location: " + evil.url(u"/dav/"_s).replace("127.0.0.1"_L1, "localhost"_L1).toUtf8() + "\r\n");
+            return true;
+        };
+        QVERIFY(!desk.add(server.url()).isEmpty());
+        QCOMPARE(evil.log.size(), 0);
+        QVERIFY(!evil.last.contains("authorization"));
+        // and one that sends us around
+        server.trick = [&](QTcpSocket *s, const QByteArray &, const QByteArray &path, const QByteArray &) {
+            server.say(s, 302, {}, "Location: " + path + "x\r\n");
+            return true;
+        };
+        server.log.clear();
+        QVERIFY(!desk.add(server.url()).isEmpty());
+        QVERIFY(server.log.size() < 30);
+    }
+
+    void movedServer()
+    {
+        if (AsGoogle)
+            QSKIP("not of Google");
+        Server server;
+        server.put("a.vcf", vcard("a", "A"));
+        Desk desk(&server);
+        QCOMPARE(desk.add(server), QString());
+        server.trick = [&](QTcpSocket *s, const QByteArray &, const QByteArray &path, const QByteArray &) {
+            if (path.startsWith("/new/")) {
+                return false;
+            }
+            if (path == "/cal/" && server.last.value("x") != "1") {
+                server.say(s, 301, {}, "Location: /cal/?moved\r\n");
+                return true;
+            }
+            return false;
+        };
+        desk.round();
+        QCOMPARE(desk.titles(), QStringList{u"A"_s});
+    }
+
+    void discovery()
+    {
+        if (AsGoogle)
+            QSKIP("not of Google");
+        Server server;
+        for (const QString &path : {u"/"_s, u"/dav/"_s, u"/me/"_s, u"/cal/"_s, u"/cal/work/"_s}) {
+            Desk desk;
+            const QString problem = desk.add(server.url(path));
+            QVERIFY2(problem.isEmpty(), qPrintable(path + u": "_s + problem));
+            QVERIFY2(!desk.work().isEmpty(), qPrintable(path));
+        }
+        Desk desk;
+        server.trick = [&](QTcpSocket *s, const QByteArray &, const QByteArray &, const QByteArray &) {
+            server.say(s, 200, "<html>A site</html>", {}, "text/html");
+            return true;
+        };
+        QVERIFY(!desk.add(server.url()).isEmpty());
+        QCOMPARE(desk.store->accounts().size(), 0);
+    }
+
+    void hostileXml()
+    {
+        if (AsGoogle)
+            QSKIP("not of Google");
+        bool ok = true;
+        QByteArray bomb = "<?xml version=\"1.0\"?><!DOCTYPE x [<!ENTITY a \"aaaaaaaaaa\">";
+        for (char c = 'b'; c < 'l'; ++c)
+            bomb += QByteArray("<!ENTITY ") + c + " \"" + (QByteArray("&") + char(c - 1) + ';').repeated(10) + "\">";
+        bomb += "]><d:multistatus xmlns:d=\"DAV:\"><d:response><d:href>&k;</d:href></d:response></d:multistatus>";
+        QCOMPARE(Dav::read(Dav::Contacts, bomb, &ok).size(), 0);
+        QVERIFY(!ok);
+        Dav::read(Dav::Contacts, "<d:multistatus xmlns:d=\"DAV:\">" + QByteArray("<a>").repeated(100'000), &ok);
+        QVERIFY(!ok);
+        Dav::read(Dav::Contacts, {}, &ok);
+        QVERIFY(!ok);
+    }
+
+    void tooMuch() // an answer that never ends
+    {
+        Server server;
+        server.put("a.vcf", vcard("a", "A"));
+        Desk desk(&server);
+        QCOMPARE(desk.add(server), QString());
+        server.trick = [&](QTcpSocket *s, const QByteArray &, const QByteArray &, const QByteArray &) {
+            s->write("HTTP/1.1 207 X\r\nContent-Length: 4000000000\r\n\r\n");
+            const auto more = [s] {
+                for (int i = 0; s->isOpen() && s->bytesToWrite() < 10'000'000 && i < 20; ++i)
+                    s->write(QByteArray(1'000'000, ' '));
+            };
+            connect(s, &QTcpSocket::bytesWritten, s, more);
+            more();
+            return true;
+        };
+        desk.round();
+        QCOMPARE(desk.sync->status(desk.account).state, u"offline"_s);
+        QCOMPARE(desk.titles(), QStringList{u"A"_s});
+    }
+
+    // ---- only of contacts
+
+    static QByteArray essence(const Desk &desk, const QString &name) { return Contact::essence(Card::one(desk.store->item(desk.find(name)).card)); }
+    static int writes(const Server &server) { return int(std::count_if(server.log.begin(), server.log.end(), [](const QByteArray &one) { return one.startsWith("PUT ") || one.startsWith("DELETE ") || one == "POST " + Work; })); }
+
+    void unknownThingsSurvive() // on a server that takes them, and here with one that doesn't
+    {
+        const QByteArray lines = "TEL;TYPE=CELL:+55 47 99999-0001\nitem1.EMAIL:a@example.org\nitem1.X-ABLabel:Boat\nX-THEIRS;ODD=\"a:b\":kept ;, as it is\nGEO:1.5;2.5\nKEY;ENCODING=b:AAAA";
+        Server server;
+        server.put("a.vcf", vcard("a", "A", lines));
+        Desk desk(&server);
+        QCOMPARE(desk.add(server), QString());
+        desk.rename(u"A"_s, u"B"_s);
+        desk.settle();
+        const auto whole = [&](const QByteArray &card) {
+            const QByteArrayList all = QByteArray(lines).split('\n');
+            for (const QByteArray &line : all)
+                if (!card.contains("\r\n" + line + "\r\n"))
+                    return QString::fromUtf8(line);
+            return QString();
+        };
+        QVERIFY(server.data("a.vcf").contains("FN:B\r\n"));
+        QCOMPARE(server.data("a.vcf").contains("X-THEIRS"), !AsGoogle);
+        if (!AsGoogle)
+            QCOMPARE(whole(server.data("a.vcf")), QString());
+        QCOMPARE(whole(desk.store->item(desk.find(u"B"_s)).card), QString());
+        QCOMPARE(desk.keeper->contact(desk.find(u"B"_s))["onlyHere"_L1].toArray(), AsGoogle ? QJsonArray{u"X-THEIRS"_s} : QJsonArray());
+        // nobody sends it again and again because of that
+        server.log.clear();
+        for (int i = 0; i < 4; ++i)
+            desk.round();
+        QCOMPARE(writes(server), 0);
+        // changed there: what the server left out stays all the same
+        server.put("a.vcf", server.data("a.vcf").replace("FN:B\r\n", "FN:B\r\nTITLE:Pilot\r\n"));
+        desk.round();
+        QCOMPARE(desk.keeper->contact(desk.find(u"B"_s))["title"_L1].toString(), u"Pilot"_s);
+        QCOMPARE(whole(desk.store->item(desk.find(u"B"_s)).card), QString());
+        desk.open();
+        QCOMPARE(whole(desk.store->item(desk.find(u"B"_s)).card), QString());
+    }
+
+    void mergedAndUndone_data()
+    {
+        QTest::addColumn<QString>("when");
+        for (const char *one : {"before", "offline", "after", "changed there", "restarted"})
+            QTest::newRow(one) << QString::fromLatin1(one);
+    }
+    void mergedAndUndone() // nothing is lost, on either side, whenever it is undone
+    {
+        QFETCH(QString, when);
+        Server server;
+        server.put("a.vcf", vcard("a", "Ana Lima", "TEL;TYPE=CELL:+55 47 99999-0001\nORG:Boats"));
+        server.put("b.vcf", vcard("b", "Ana L.", "TEL;TYPE=WORK:4733330002\nitem1.EMAIL:ana@example.org\nitem1.X-ABLabel:Boat\nNOTE:Likes tea\nORG:Tea House\nBDAY:1985-04-12"));
+        server.put("c.vcf", vcard("c", "Rui"));
+        Desk desk(&server);
+        QCOMPARE(desk.add(server), QString());
+        const QByteArray a = essence(desk, u"Ana Lima"_s), b = essence(desk, u"Ana L."_s);
+        const quint16 port = server.serverPort();
+        if (when == "offline"_L1)
+            server.off();
+        const QJsonObject done = desk.keeper->merge({desk.find(u"Ana Lima"_s), desk.find(u"Ana L."_s)}, false);
+        QCOMPARE(desk.keeper->problem(), QString());
+        QCOMPARE(desk.titles(), (QStringList{u"Ana Lima"_s, u"Rui"_s}));
+        const QJsonObject one = desk.keeper->contact(desk.find(u"Ana Lima"_s));
+        QCOMPARE(one["phones"_L1].toArray().size(), 2);
+        QCOMPARE(one["emails"_L1][0]["label"_L1].toString(), u"Boat"_s);
+        QCOMPARE(one["birthday"_L1].toString(), u"1985-04-12"_s);
+        QVERIFY(one["notes"_L1].toString().contains("Likes tea"_L1) && one["notes"_L1].toString().contains("Tea House"_L1));
+        if (when != "before"_L1)
+            desk.settle();
+        if (when == "after"_L1 || when == "restarted"_L1 || when == "changed there"_L1) {
+            QCOMPARE(server.count(), 2);
+            QVERIFY(server.data("a.vcf").contains("ana@example.org"));
+            QVERIFY(server.data("b.vcf").isEmpty());
+            for (int i = 0; i < 3; ++i)
+                desk.round();
+        }
+        if (when == "restarted"_L1)
+            desk.open();
+        const QString token = desk.keeper->undos()[0]["token"_L1].toString();
+        QCOMPARE(token, done["undo"_L1].toString());
+        if (when == "changed there"_L1) {
+            server.put("a.vcf", server.data("a.vcf").replace("FN:Ana Lima\r\n", "FN:Ana Lima\r\nTITLE:Pilot\r\n"));
+            desk.round();
+            QCOMPARE(desk.keeper->undo(token, false)["changed"_L1].toString(), u"Ana Lima"_s); // asked first
+            QCOMPARE(desk.titles().size(), 2);
+        }
+        QVERIFY(desk.keeper->undo(token, when == "changed there"_L1)["done"_L1].toBool());
+        const auto same = [&] {
+            QCOMPARE(desk.titles(), (QStringList{u"Ana L."_s, u"Ana Lima"_s, u"Rui"_s}));
+            const auto plain = [](QByteArray text) { // Google names it again
+                QByteArrayList all = text.split('\n');
+                all.removeIf([](const QByteArray &line) { return line.startsWith("UID|"); });
+                return all;
+            };
+            QCOMPARE(plain(essence(desk, u"Ana Lima"_s)), plain(a));
+            QCOMPARE(plain(essence(desk, u"Ana L."_s)), plain(b));
+        };
+        same();
+        if (when == "offline"_L1)
+            QVERIFY(server.listen(QHostAddress::LocalHost, port));
+        desk.sync->now();
+        desk.settle();
+        for (int i = 0; i < 3; ++i)
+            desk.round();
+        same();
+        QCOMPARE(server.count(), 3);
+        QCOMPARE(desk.store->unsent(desk.account), 0);
+        QCOMPARE(desk.told(), QStringList());
+        Desk other(&server); // and this is what another computer sees
+        if (AsGoogle)
+            return;
+        QCOMPARE(other.add(server), QString());
+        QCOMPARE(essence(other, u"Ana Lima"_s), a);
+        QCOMPARE(essence(other, u"Ana L."_s), b);
+    }
+
+    void mergedInOrder() // the one that goes away waits until the other one, with everything of it, is there
+    {
+        Server server;
+        server.put("a.vcf", vcard("a", "Ana", "TEL:1111111"));
+        server.put("b.vcf", vcard("b", "Ana", "TEL:2222222"));
+        Desk desk(&server);
+        QCOMPARE(desk.add(server), QString());
+        const QList<qint64> ids = desk.store->all(desk.work());
+        QCOMPARE(ids.size(), 2);
+        bool closed = true;
+        server.trick = [&](QTcpSocket *s, const QByteArray &method, const QByteArray &, const QByteArray &) {
+            if (method != "PUT" || !closed)
+                return false;
+            server.say(s, 500);
+            return true;
+        };
+        desk.keeper->merge(ids, false);
+        QCOMPARE(desk.keeper->problem(), QString());
+        desk.settle();
+        for (int i = 0; i < 3; ++i) {
+            desk.round();
+            QCOMPARE(server.count(), 2);
+        }
+        closed = false;
+        desk.sync->now();
+        desk.settle();
+        for (int i = 0; i < 2; ++i)
+            desk.round();
+        QCOMPARE(server.count(), 1);
+        QVERIFY(desk.titles() == QStringList{u"Ana"_s} && desk.keeper->contact(ids[0])["phones"_L1].toArray().size() == 2);
+        for (const auto &file : std::as_const(server.files))
+            QVERIFY(file.gone || (file.data.contains("1111111") && file.data.contains("2222222")));
+        // the server refuses the big one for ever: the small one stays there
+        server.trick = [&](QTcpSocket *s, const QByteArray &method, const QByteArray &, const QByteArray &) {
+            if (method != "PUT")
+                return false;
+            server.say(s, 413);
+            return true;
+        };
+        desk.make(u"C"_s, {{u"phones"_s, Desk::phone(u"3333333"_s)}});
+        server.trick = {};
+        desk.settle();
+        desk.round();
+        QCOMPARE(server.count(), 2);
+        server.trick = [&](QTcpSocket *s, const QByteArray &method, const QByteArray &, const QByteArray &) {
+            if (method != "PUT")
+                return false;
+            server.say(s, 413);
+            return true;
+        };
+        desk.keeper->merge({desk.find(u"Ana"_s), desk.find(u"C"_s)}, false);
+        QCOMPARE(desk.keeper->problem(), QString());
+        desk.settle();
+        for (int i = 0; i < 4; ++i)
+            desk.round();
+        QCOMPARE(server.count(), 2);
+        QCOMPARE(desk.keeper->refused().size(), 1);
+    }
+
+    void movedBetweenBooks()
+    {
+        Server server;
+        Desk desk(&server);
+        QCOMPARE(desk.add(server), QString());
+        desk.save({{u"first"_s, u"A"_s}, {u"book"_s, u"local"_s}, {u"phones"_s, Desk::phone(u"1111111"_s)}});
+        QJsonObject out = desk.save({{u"id"_s, desk.find(u"A"_s)}, {u"book"_s, desk.work()}});
+        QCOMPARE(desk.titles(), QStringList{u"A"_s});
+        desk.settle();
+        desk.round();
+        QCOMPARE(server.count(), 1);
+        QCOMPARE(desk.titles(), QStringList{u"A"_s});
+        // back, and undone after the server knows
+        out = desk.save({{u"id"_s, desk.find(u"A"_s)}, {u"book"_s, u"local"_s}});
+        desk.settle();
+        desk.round();
+        QCOMPARE(server.count(), 0);
+        QCOMPARE(desk.titles(), QStringList{u"A"_s});
+        desk.keeper->undo(out["undo"_L1].toString(), false);
+        QCOMPARE(desk.keeper->problem(), QString());
+        desk.settle();
+        for (int i = 0; i < 3; ++i)
+            desk.round();
+        QCOMPARE(server.count(), 1);
+        QCOMPARE(desk.titles(), QStringList{u"A"_s});
+        QCOMPARE(desk.keeper->contact(desk.find(u"A"_s))["phones"_L1].toArray().size(), 1);
+        QCOMPARE(desk.store->unsent(desk.account), 0);
+    }
+
+    void removedAndUndone()
+    {
+        for (const bool synced : {false, true}) {
+            Server server;
+            server.put("a.vcf", vcard("a", "A", "X-ODD:1\nTEL:1111111"));
+            Desk desk(&server);
+            QCOMPARE(desk.add(server), QString());
+            const QString undo = desk.remove(u"A"_s);
+            if (synced) {
+                desk.settle();
+                QCOMPARE(server.count(), 0);
+            }
+            desk.keeper->undo(undo, false);
+            QCOMPARE(desk.keeper->problem(), QString());
+            desk.settle();
+            for (int i = 0; i < 3; ++i)
+                desk.round();
+            QCOMPARE(server.count(), 1);
+            QCOMPARE(desk.titles(), QStringList{u"A"_s});
+            QVERIFY(desk.store->item(desk.find(u"A"_s)).card.contains("X-ODD:1\r\n"));
+            QCOMPARE(desk.store->unsent(desk.account), 0);
+        }
+    }
+
+    void twoAlike() // two that say the same are two, also when a server gives the names
+    {
+        Server server;
+        server.says = false;
+        Desk desk(&server);
+        QCOMPARE(desk.add(server), QString());
+        for (int i = 0; i < 3; ++i)
+            desk.make(u"Ana"_s, {{u"phones"_s, Desk::phone(u"1111111"_s)}});
+        desk.settle();
+        for (int i = 0; i < 4; ++i)
+            desk.round();
+        QCOMPARE(server.count(), 3);
+        QCOMPARE(desk.titles().size(), 3);
+        QCOMPARE(desk.store->unsent(desk.account), 0);
+        // somebody adds one more there with the same name: it is another one
+        server.put("z", vcard("z", "Ana", "TEL:9999999"));
+        desk.make(u"Ana"_s, {{u"phones"_s, Desk::phone(u"4444444"_s)}});
+        desk.settle();
+        for (int i = 0; i < 3; ++i)
+            desk.round();
+        QCOMPARE(server.count(), 5);
+        QCOMPARE(desk.titles().size(), 5);
+    }
+
+    void picture() // Google keeps it somewhere else: here it stays what it was
+    {
+        const QByteArray bytes = "\xFF\xD8\xFF" + QByteArray(3000, 'p');
+        Server server;
+        Desk desk(&server);
+        QCOMPARE(desk.add(server), QString());
+        desk.make(u"A"_s, {{u"picture"_s, QString::fromLatin1(bytes.toBase64())}});
+        desk.settle();
+        for (int i = 0; i < 3; ++i)
+            desk.round();
+        QCOMPARE(server.count(), 1);
+        QCOMPARE(desk.keeper->photo(desk.find(u"A"_s)).bytes, bytes);
+        QCOMPARE(desk.keeper->contact(desk.find(u"A"_s)).contains("photoAt"_L1), false);
+        desk.rename(u"A"_s, u"B"_s);
+        desk.settle();
+        desk.round();
+        desk.open();
+        QCOMPARE(desk.keeper->photo(desk.find(u"B"_s)).bytes, bytes);
+        QCOMPARE(desk.store->unsent(desk.account), 0);
+        // merged into one from here, it goes along
+        desk.save({{u"first"_s, u"Local"_s}, {u"book"_s, u"local"_s}});
+        const qint64 local = desk.find(u"Local"_s);
+        desk.keeper->merge({local, desk.find(u"B"_s)}, false);
+        QCOMPARE(desk.keeper->problem(), QString());
+        QCOMPARE(desk.keeper->photo(local).bytes, bytes);
+    }
+
+    void otherVersion() // 4.0 from a server is written back as 4.0 where it was
+    {
+        if (AsGoogle)
+            QSKIP("not of Google");
+        Server server;
+        server.put("a.vcf", "BEGIN:VCARD\r\nVERSION:4.0\r\nUID:urn:uuid:a\r\nFN:A\r\nTEL;VALUE=uri;PREF=1:tel:+55-47-1111\r\nGENDER:F\r\nBDAY:--0229\r\nEND:VCARD\r\n");
+        Desk desk(&server);
+        QCOMPARE(desk.add(server), QString());
+        QCOMPARE(desk.keeper->contact(desk.find(u"A"_s))["birthday"_L1].toString(), u"--02-29"_s);
+        desk.save({{u"id"_s, desk.find(u"A"_s)}, {u"title"_s, u"X"_s}});
+        desk.settle();
+        for (const char *line : {"VERSION:4.0\r\n", "TEL;VALUE=uri;PREF=1:tel:+55-47-1111\r\n", "GENDER:F\r\n", "BDAY:--0229\r\n", "TITLE:X\r\n"})
+            QVERIFY2(server.data("a.vcf").contains(line), line);
+    }
+
+    void groupsStay() // cards that are lists of others aren't contacts, and nothing happens to them
+    {
+        Server server;
+        server.put("a.vcf", vcard("a", "A"));
+        server.put("g.vcf", "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:g\r\nN:Friends\r\nFN:Friends\r\nX-ADDRESSBOOKSERVER-KIND:group\r\nX-ADDRESSBOOKSERVER-MEMBER:urn:uuid:a\r\nEND:VCARD\r\n");
+        const QByteArray was = server.data("g.vcf");
+        Desk desk(&server);
+        QCOMPARE(desk.add(server), QString());
+        QCOMPARE(desk.titles(), QStringList{u"A"_s});
+        desk.rename(u"A"_s, u"B"_s);
+        desk.settle();
+        desk.round();
+        QCOMPARE(server.data("g.vcf"), was);
+    }
+
+    void tenThousandThere()
+    {
+        Server server;
+        for (int i = 0; i < 10'000; ++i)
+            server.put(QByteArray::number(i) + ".vcf", vcard(QByteArray::number(i), QByteArray::number(i)));
+        Desk desk(&server);
+        QElapsedTimer time;
+        time.start();
+        QCOMPARE(desk.add(server), QString());
+        const qint64 first = time.restart();
+        server.put("7.vcf", vcard("7", "seven"));
+        desk.round();
+        QVERIFY(desk.titles().contains(u"seven"_s));
+        qInfo("10,000 contacts: the first time %lld ms, one change %lld ms", first, time.elapsed());
+        QCOMPARE(desk.store->count(desk.work()), 10'000);
+    }
+};
+
+QTEST_GUILESS_MAIN(TstSync)
+#include "tst_sync.moc"
