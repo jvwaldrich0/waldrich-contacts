@@ -17,17 +17,17 @@ using namespace Qt::StringLiterals;
 int main(int argc, char *argv[])
 {
     QCoreApplication app(argc, argv);
-    app.setOrganizationName(u"vitro-contacts"_s);
-    app.setApplicationName(u"vitro-contacts"_s);
+    app.setOrganizationName(u"waldrich-contacts"_s);
+    app.setApplicationName(u"waldrich-contacts"_s);
     app.setApplicationVersion(QStringLiteral(APP_VERSION));
     QTranslator plurals, translator;
-    if (plurals.load(u":/i18n/vitro-contacts_en.qm"_s)) // "1 contact", "2 contacts"
+    if (plurals.load(u":/i18n/waldrich-contacts_en.qm"_s)) // "1 contact", "2 contacts"
         app.installTranslator(&plurals);
-    if (translator.load(QLocale(), u"vitro-contacts"_s, u"_"_s, u":/i18n"_s))
+    if (translator.load(QLocale(), u"waldrich-contacts"_s, u"_"_s, u":/i18n"_s))
         app.installTranslator(&translator);
 
     QCommandLineParser parser;
-    parser.setApplicationDescription(u"Keeps the contacts of Vitro Contacts"_s);
+    parser.setApplicationDescription(u"Keeps the contacts of Waldrich Contacts"_s);
     parser.addHelpOption();
     parser.addVersionOption();
     const QCommandLineOption mcp(u"mcp"_s, u"Let an assistant read them, over the Model Context Protocol"_s);
@@ -36,10 +36,10 @@ int main(int argc, char *argv[])
     if (parser.isSet(mcp))
         return Mcp::serve();
 
-    const QString folder = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/vitro-contacts"_s;
+    const QString folder = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/waldrich-contacts"_s;
     QDir().mkpath(folder);
     QFile::setPermissions(folder, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
-    QLockFile lock(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + u"/vitro-contacts.lock"_s); // two of them would write the same files
+    QLockFile lock(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + u"/waldrich-contacts.lock"_s); // two of them would write the same files
     lock.setStaleLockTime(0); // only the end of the one that has it lets it go
     if (!lock.tryLock(3000)) {
         qWarning("The service is already running");

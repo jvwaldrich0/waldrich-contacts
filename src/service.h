@@ -6,12 +6,12 @@
 
 #include <QDBusContext>
 
-// The contacts on the session bus, for the window and for other programs, like Dynamic Island.
+// The contacts on the session bus, for the window and for other programs, like Waldrich Island.
 // What it answers to a change is already on the disk; if it couldn't be written it answers with an error, and nothing changed.
 class Service : public QObject, protected QDBusContext
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "io.github.jvwaldrich0.VitroContacts")
+    Q_CLASSINFO("D-Bus Interface", "lu.waldrich.Contacts")
 
 public:
     Service(Store *store, Clock *clock, Secrets *secrets, const Google::Places &places = {}, QObject *parent = nullptr);

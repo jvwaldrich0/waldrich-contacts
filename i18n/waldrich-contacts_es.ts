@@ -639,8 +639,8 @@
     <message>
         <location filename="../src/google.cpp" line="149"/>
         <location filename="../src/google.cpp" line="152"/>
-        <source>This isn&apos;t the answer that Vitro Contacts waits for.</source>
-        <translation>Esta no es la respuesta que espera Vitro Contacts.</translation>
+        <source>This isn&apos;t the answer that Waldrich Contacts waits for.</source>
+        <translation>Esta no es la respuesta que espera Waldrich Contacts.</translation>
     </message>
     <message>
         <location filename="../src/google.cpp" line="153"/>
@@ -649,8 +649,8 @@
     </message>
     <message>
         <location filename="../src/google.cpp" line="153"/>
-        <source>You can close this page and go back to Vitro Contacts.</source>
-        <translation>Puedes cerrar esta página y volver a Vitro Contacts.</translation>
+        <source>You can close this page and go back to Waldrich Contacts.</source>
+        <translation>Puedes cerrar esta página y volver a Waldrich Contacts.</translation>
     </message>
     <message>
         <location filename="../src/google.cpp" line="161"/>
@@ -709,8 +709,8 @@
     </message>
     <message>
         <location filename="../qml/GoogleSheet.qml" line="70"/>
-        <source>Your browser opens, and Google asks if Vitro Contacts may see and change your contacts.</source>
-        <translation>Se abre tu navegador, y Google pregunta si Vitro Contacts puede ver y cambiar tus contactos.</translation>
+        <source>Your browser opens, and Google asks if Waldrich Contacts may see and change your contacts.</source>
+        <translation>Se abre tu navegador, y Google pregunta si Waldrich Contacts puede ver y cambiar tus contactos.</translation>
     </message>
     <message>
         <location filename="../qml/GoogleSheet.qml" line="71"/>
@@ -734,8 +734,8 @@
     </message>
     <message>
         <location filename="../qml/GoogleSheet.qml" line="78"/>
-        <source>If another program here uses the same client ID, like Vitro Calendar, both work. Taking the account away from one of them ends the sign-in of the other too.</source>
-        <translation>Si otro programa de aquí usa el mismo ID de cliente, como Vitro Calendar, los dos funcionan. Quitar la cuenta de uno de ellos termina también el acceso del otro.</translation>
+        <source>If another program here uses the same client ID, like Waldrich Calendar, both work. Taking the account away from one of them ends the sign-in of the other too.</source>
+        <translation>Si otro programa de aquí usa el mismo ID de cliente, como Waldrich Calendar, los dos funcionan. Quitar la cuenta de uno de ellos termina también el acceso del otro.</translation>
     </message>
     <message>
         <location filename="../qml/GoogleSheet.qml" line="79"/>
@@ -1196,8 +1196,8 @@
     </message>
     <message>
         <location filename="../qml/Main.qml" line="152"/>
-        <source>Its contacts leave this computer, and the permission is given back to Google. In your account there nothing changes. Other programs with the same client ID, like Vitro Calendar, have to sign in again.</source>
-        <translation>Sus contactos salen de este ordenador, y el permiso se devuelve a Google. En tu cuenta allí no cambia nada. Otros programas con el mismo ID de cliente, como Vitro Calendar, tienen que entrar de nuevo.</translation>
+        <source>Its contacts leave this computer, and the permission is given back to Google. In your account there nothing changes. Other programs with the same client ID, like Waldrich Calendar, have to sign in again.</source>
+        <translation>Sus contactos salen de este ordenador, y el permiso se devuelve a Google. En tu cuenta allí no cambia nada. Otros programas con el mismo ID de cliente, como Waldrich Calendar, tienen que entrar de nuevo.</translation>
     </message>
     <message>
         <location filename="../qml/Main.qml" line="152"/>
@@ -1621,8 +1621,8 @@
     </message>
     <message>
         <location filename="../qml/Say.qml" line="34"/>
-        <source>The file with your contacts was damaged, and there was no copy yet. It is still in the folder of Vitro Contacts.</source>
-        <translation>El archivo con tus contactos estaba dañado, y aún no había copia. Sigue en la carpeta de Vitro Contacts.</translation>
+        <source>The file with your contacts was damaged, and there was no copy yet. It is still in the folder of Waldrich Contacts.</source>
+        <translation>El archivo con tus contactos estaba dañado, y aún no había copia. Sigue en la carpeta de Waldrich Contacts.</translation>
     </message>
     <message>
         <location filename="../qml/Say.qml" line="35"/>

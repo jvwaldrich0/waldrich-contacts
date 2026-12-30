@@ -19,7 +19,7 @@ using namespace Qt::StringLiterals;
 class Door : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "io.github.jvwaldrich0.VitroContacts.Window")
+    Q_CLASSINFO("D-Bus Interface", "lu.waldrich.Contacts.Window")
 
 public:
     using QObject::QObject;
@@ -37,17 +37,17 @@ int main(int argc, char *argv[])
     if (argc == 2 && !qstrcmp(argv[1], "--decoder")) // the helper that opens pictures, see pool.h
         return Decoder::run(argc, argv);
     QApplication app(argc, argv); // the file dialog of KDE is only for programs with widgets
-    app.setOrganizationName(u"vitro-contacts"_s);
-    app.setApplicationName(u"vitro-contacts"_s);
+    app.setOrganizationName(u"waldrich-contacts"_s);
+    app.setApplicationName(u"waldrich-contacts"_s);
     app.setApplicationVersion(QStringLiteral(APP_VERSION));
     app.setDesktopFileName(QStringLiteral(APP_ID));
-    app.setApplicationDisplayName(u"Vitro Contacts"_s);
+    app.setApplicationDisplayName(u"Contacts"_s);
     app.setWindowIcon(QIcon::fromTheme(QStringLiteral(APP_ID), QIcon(u":/icon.svg"_s)));
 
     QTranslator plurals, translator;
-    if (plurals.load(u":/i18n/vitro-contacts_en.qm"_s)) // "1 contact", "2 contacts"
+    if (plurals.load(u":/i18n/waldrich-contacts_en.qm"_s)) // "1 contact", "2 contacts"
         app.installTranslator(&plurals);
-    if (translator.load(QLocale(), u"vitro-contacts"_s, u"_"_s, u":/i18n"_s))
+    if (translator.load(QLocale(), u"waldrich-contacts"_s, u"_"_s, u":/i18n"_s))
         app.installTranslator(&translator);
 
     QCommandLineParser parser;
@@ -72,7 +72,7 @@ int main(int argc, char *argv[])
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
     engine.addImageProvider(u"photo"_s, new PhotoProvider(mirror.photos()));
     engine.setInitialProperties({{u"mirror"_s, QVariant::fromValue(&mirror)}});
-    engine.loadFromModule("VitroContacts", "Main");
+    engine.loadFromModule("WaldrichContacts", "Main");
     if (engine.rootObjects().isEmpty())
         return 1;
     const auto come = [&](double id, const QString &file) { QMetaObject::invokeMethod(engine.rootObjects().constFirst(), "come", QVariant(id), QVariant(file)); };

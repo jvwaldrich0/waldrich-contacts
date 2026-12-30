@@ -2,7 +2,7 @@
 
 <img src="data/icon.svg" alt="" width="96">
 
-# Vitro Contacts
+# Waldrich Contacts
 
 **The people you know, on this computer and in your accounts. For KDE Plasma 6, in dark and light glass.**
 
@@ -21,7 +21,7 @@ Made to sit next to [Vitro](https://github.com/jvwaldrich0/vitro). It works with
 - **Copy** a number with `Ctrl+C`, or an e-mail with `Ctrl+Shift+C`. *Write* opens your mail program.
 - **[Google Contacts](#google-contacts)** in both directions, and **CardDAV**: Nextcloud, Fastmail, iCloud, Radicale and others. It works offline, and sends the changes when the server is back.
 - **Repeated contacts** are found, and only merged when you say so. You see the result before, no field is lost, and it can be undone later, also after synchronizing.
-- **Birthdays**, by month, also without a year and on February 29. [Vitro Calendar](https://github.com/jvwaldrich0/vitro-calendar) shows them too.
+- **Birthdays**, by month, also without a year and on February 29. [Waldrich Calendar](https://github.com/jvwaldrich0/waldrich-calendar) shows them too.
 - **Pictures, labels, several address books**, and names of any script and order.
 - **Import and export** of vCard files, 2.1, 3.0 and 4.0.
 - **Undo** for every change, with `Ctrl+Z`.
@@ -29,7 +29,7 @@ Made to sit next to [Vitro](https://github.com/jvwaldrich0/vitro). It works with
 
 ## No contact gets lost
 
-A small service of your user, `vitro-contactsd`, keeps the contacts and talks to the servers. The window only shows them.
+A small service of your user, `waldrich-contactsd`, keeps the contacts and talks to the servers. The window only shows them.
 
 - A change is confirmed only after it is on the disk.
 - **Changed here and on the server?** Nothing is thrown away. You see both versions and choose one, or keep both.
@@ -49,7 +49,7 @@ A small service of your user, `vitro-contactsd`, keeps the contacts and talks to
 
 ### Google Contacts
 
-Google only lets in programs that are registered. This one comes without a registration, so it uses yours: a client ID, which is free and takes some minutes, once. The one that you made for Vitro Calendar works here too.
+Google only lets in programs that are registered. This one comes without a registration, so it uses yours: a client ID, which is free and takes some minutes, once. The one that you made for Waldrich Calendar works here too.
 
 1. [Make it at Google](https://console.cloud.google.com/auth/overview/personal), of the type **Desktop app**, and download its JSON file.
 2. In the same project, enable the [CardDAV API](https://console.cloud.google.com/apis/library/carddav.googleapis.com).
@@ -58,26 +58,26 @@ Google only lets in programs that are registered. This one comes without a regis
 The sign-in and the client ID are only in the keyring; the file isn't needed after that. The app asks for the permission to see and change your contacts, and for nothing else.
 
 - **Asked to sign in again every week?** Google ends the sign-in after 7 days when the project is of the type *External* and still *Testing*. In *Google Auth Platform → Audience*, choose *Publish app*. What you change in the meantime waits, and isn't lost.
-- **Taking the account away gives the permission back to Google. That counts for the whole project**: another program that uses the same client ID, like Vitro Calendar, has to sign in again. The app says so before.
+- **Taking the account away gives the permission back to Google. That counts for the whole project**: another program that uses the same client ID, like Waldrich Calendar, has to sign in again. The app says so before.
 - Google gives each contact back in its own words. What it doesn't keep, like some fields of other programs, stays here.
 
 ## Your data
 
-Everything stays in `~/.local/share/vitro-contacts/`: `contacts.db`, a twin of it, and in `backups/` one copy for each of the last 14 days it was used. If the file ever breaks, the service puts it aside, goes on from the last good copy and tells you.
+Everything stays in `~/.local/share/waldrich-contacts/`: `contacts.db`, a twin of it, and in `backups/` one copy for each of the last 14 days it was used. If the file ever breaks, the service puts it aside, goes on from the last good copy and tells you.
 
 *Import* takes any `.vcf` file. A contact that is here already isn't added twice, and you can undo all of it. *Export* writes one, of all, of one address book or of the chosen ones.
 
 ```sh
-systemctl --user status vitro-contacts    # is it running
-journalctl --user -u vitro-contacts       # what it said
+systemctl --user status waldrich-contacts    # is it running
+journalctl --user -u waldrich-contacts       # what it said
 ```
 
 ### Claude and other assistants
 
-`vitro-contactsd --mcp` is a local [MCP](https://modelcontextprotocol.io) server. It finds and reads contacts and birthdays, and can't change them. For Claude Code:
+`waldrich-contactsd --mcp` is a local [MCP](https://modelcontextprotocol.io) server. It finds and reads contacts and birthdays, and can't change them. For Claude Code:
 
 ```sh
-claude mcp add --scope user vitro-contacts -- ~/.local/bin/vitro-contactsd --mcp
+claude mcp add --scope user waldrich-contacts -- ~/.local/bin/waldrich-contactsd --mcp
 ```
 
 It opens no port and needs no key, but what the assistant reads goes to whoever runs it, and these are the data of other people.
@@ -100,7 +100,7 @@ Memory is PSS, where what is shared with other programs is divided among them. T
 
 ## Not here
 
-Calling or texting through the phone (Vitro Connect has no way to be asked for it), QR codes, CSV files, favorites, groups that are contacts of their own (they are kept, and can't be changed here), accounts of Microsoft or of the desktop (Akonadi, GNOME Online Accounts), LDAP, and reminders of birthdays. KAddressBook, Merkuro and GNOME Contacts have some of these.
+Calling or texting through the phone (Waldrich Connect has no way to be asked for it), QR codes, CSV files, favorites, groups that are contacts of their own (they are kept, and can't be changed here), accounts of Microsoft or of the desktop (Akonadi, GNOME Online Accounts), LDAP, and reminders of birthdays. KAddressBook, Merkuro and GNOME Contacts have some of these.
 
 ## Install
 
@@ -108,8 +108,8 @@ You need Qt 6.9 or later with SQLite, KWindowSystem 6, libpsl, libsecret, CMake 
 
 ```sh
 sudo pacman -S --needed base-devel git cmake qt6-declarative qt6-svg qt6-tools kwindowsystem libpsl libsecret
-git clone https://github.com/jvwaldrich0/vitro-contacts
-cd vitro-contacts
+git clone https://github.com/jvwaldrich0/waldrich-contacts
+cd waldrich-contacts
 ./install.sh
 ```
 

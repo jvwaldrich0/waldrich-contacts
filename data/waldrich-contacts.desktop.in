@@ -1,18 +1,18 @@
 [Desktop Entry]
 Type=Application
-Name=Vitro Contacts
-Name[es]=Vitro Contacts
-Name[pt]=Vitro Contacts
+Name=Contacts
+Name[es]=Contacts
+Name[pt]=Contacts
 GenericName=Contacts
 GenericName[es]=Contactos
 GenericName[pt]=Contatos
 Comment=The people you know, on this computer and in your accounts
 Comment[es]=Las personas que conoces, en este equipo y en tus cuentas
 Comment[pt]=As pessoas que você conhece, neste computador e nas suas contas
-Exec=@CMAKE_INSTALL_FULL_BINDIR@/vitro-contacts %f
+Exec=@CMAKE_INSTALL_FULL_BINDIR@/waldrich-contacts %f
 Icon=@APP_ID@
 Terminal=false
 StartupNotify=true
-StartupWMClass=vitro-contacts
+StartupWMClass=waldrich-contacts
 Categories=Qt;KDE;Office;ContactManagement;
-Keywords=contacts;people;address book;phone;email;vcard;vcf;carddav;birthday;vitro;contatos;pessoas;agenda;telefone;aniversário;contactos;personas;teléfono;cumpleaños;
+Keywords=contacts;people;address book;phone;email;vcard;vcf;carddav;birthday;waldrich;contatos;pessoas;agenda;telefone;aniversário;contactos;personas;teléfono;cumpleaños;

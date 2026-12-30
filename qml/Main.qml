@@ -38,7 +38,7 @@ Window {
 
     flags: Qt.Window | Qt.FramelessWindowHint
     color: "transparent"
-    title: (person?.name ? person.name + " — " : "") + "Vitro Contacts"
+    title: (person?.name ? person.name + " — " : "") + "Contacts"
     width: 1040
     height: 700
     minimumWidth: 340
@@ -149,7 +149,7 @@ Window {
         menu([{ name: qsTr("Synchronize now"), glyph: "sync", act: () => mirror.act("SyncNow") }, { name: one.kind === "google" ? qsTr("Sign in again") : qsTr("Change the password"), glyph: "key", act: () => password(one) }, { name: qsTr("Take away"), glyph: "delete", danger: true, line: true, act: () => dropAccount(one) }], at);
     }
     function dropAccount(one) {
-        ask(qsTr("Take %1 away").arg(Say.name(one.name)), (one.unsent ? qsTr("%n change(s) didn't get to the server yet, and would be lost.", "", one.unsent) + " " : "") + (one.kind === "google" ? qsTr("Its contacts leave this computer, and the permission is given back to Google. In your account there nothing changes. Other programs with the same client ID, like Vitro Calendar, have to sign in again.") : qsTr("Its contacts and its password leave this computer. On the server nothing changes.")), [{ name: qsTr("Take it away"), glyph: "delete", danger: true, act: () => mirror.act("RemoveAccount", [one.id]) }], one.unsent ? "warning" : "delete");
+        ask(qsTr("Take %1 away").arg(Say.name(one.name)), (one.unsent ? qsTr("%n change(s) didn't get to the server yet, and would be lost.", "", one.unsent) + " " : "") + (one.kind === "google" ? qsTr("Its contacts leave this computer, and the permission is given back to Google. In your account there nothing changes. Other programs with the same client ID, like Waldrich Calendar, have to sign in again.") : qsTr("Its contacts and its password leave this computer. On the server nothing changes.")), [{ name: qsTr("Take it away"), glyph: "delete", danger: true, act: () => mirror.act("RemoveAccount", [one.id]) }], one.unsent ? "warning" : "delete");
     }
 
     Component.onCompleted: { Theme.pace = mirror.pace; Say.mirror = mirror; rest(); }

@@ -2,15 +2,15 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The service from outside, with the real clock, on a bus and in a folder of its own.
 It makes no sound and shows nothing. Needs python-gobject.
-usage: service.py path/to/vitro-contactsd"""
+usage: service.py path/to/waldrich-contactsd"""
 import atexit, json, os, pathlib, random, shutil, signal, sqlite3, subprocess, sys, tempfile, time
 
-daemon, app = os.path.abspath(sys.argv[1]), "io.github.jvwaldrich0.VitroContacts"
-if "VITRO_CONTACTS_HOME" not in os.environ:
+daemon, app = os.path.abspath(sys.argv[1]), "lu.waldrich.Contacts"
+if "WALDRICH_CONTACTS_HOME" not in os.environ:
     # nothing of the person's session goes in: neither its bus, nor its keyring, nor its systemd
-    home = tempfile.mkdtemp(prefix="vitro-contacts-")
+    home = tempfile.mkdtemp(prefix="waldrich-contacts-")
     clean = {"PATH": os.environ["PATH"], "HOME": home, "XDG_DATA_HOME": home + "/data", "XDG_CONFIG_HOME": home + "/config", "XDG_DATA_DIRS": home, "XDG_RUNTIME_DIR": home,
-             "QT_FORCE_STDERR_LOGGING": "1", "VITRO_CONTACTS_HOME": home, "LC_ALL": os.environ.get("LC_ALL", "C.UTF-8"), **({"TZ": os.environ["TZ"]} if "TZ" in os.environ else {})}
+             "QT_FORCE_STDERR_LOGGING": "1", "WALDRICH_CONTACTS_HOME": home, "LC_ALL": os.environ.get("LC_ALL", "C.UTF-8"), **({"TZ": os.environ["TZ"]} if "TZ" in os.environ else {})}
     # a bus that starts no other program
     pathlib.Path(home, "bus.conf").write_text(f'''<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN" "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
 <busconfig><type>session</type><listen>unix:dir={home}</listen><policy context="default"><allow send_destination="*" eavesdrop="true"/><allow eavesdrop="true"/><allow own="*"/></policy></busconfig>''')
@@ -20,8 +20,8 @@ if "VITRO_CONTACTS_HOME" not in os.environ:
 
 from gi.repository import Gio, GLib  # noqa: E402
 
-home = pathlib.Path(os.environ["VITRO_CONTACTS_HOME"])
-kept = home / "data/vitro-contacts/contacts.db"
+home = pathlib.Path(os.environ["WALDRICH_CONTACTS_HOME"])
+kept = home / "data/waldrich-contacts/contacts.db"
 log = open(home / "log", "w+")
 bus = Gio.bus_get_sync(Gio.BusType.SESSION)
 loop = GLib.MainContext.default()

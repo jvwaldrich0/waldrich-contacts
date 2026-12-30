@@ -494,7 +494,7 @@ Card Contact::withUid(Card card, const QString &uid)
 Card Contact::create(const QJsonObject &fields, QString *problem)
 {
     Card card{"3.0", {}};
-    card.lines << Line{"PRODID:-//Vitro//Vitro Contacts " APP_VERSION "//EN"} << Line{"UID:" + newUid().toUtf8()} << Line{"N:;;;;"} << Line{"FN:"};
+    card.lines << Line{"PRODID:-//Waldrich//Contacts " APP_VERSION "//EN"} << Line{"UID:" + newUid().toUtf8()} << Line{"N:;;;;"} << Line{"FN:"};
     const Card out = change(card, fields, problem);
     if (out && shownName(out).isEmpty()) {
         *problem = tr("A contact needs a name, a company, a number or an address.");
@@ -694,7 +694,7 @@ Card Contact::forServer(Card card, bool google)
             line.raw = (group.isEmpty() ? QByteArray() : group + '.') + to + line.raw.mid((group.isEmpty() ? 0 : group.size() + 1) + name.size());
         };
         if ((name == "FN" || name == "N" || name == "UID" || name == "BDAY") && once.contains(name)) { // 4.0 can have a name in several scripts
-            rename("X-VITRO-" + name);
+            rename("X-WALDRICH-" + name);
             continue;
         }
         once << name;
