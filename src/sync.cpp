@@ -377,7 +377,7 @@ Task<bool> Sync::enter(QString id)
         QJsonObject now = all;
         now["token"_L1] = grant.refresh;
         const Account *account = m_store->account(id);
-        const auto [refused] = co_await Reply<QString>([&](auto then) { m_secrets->write(id, u"Vitro Contacts: "_s + (account ? account->name : QString()), QString::fromUtf8(QJsonDocument(now).toJson(QJsonDocument::Compact)), then); });
+        const auto [refused] = co_await Reply<QString>([&](auto then) { m_secrets->write(id, u"Waldrich Contacts: "_s + (account ? account->name : QString()), QString::fromUtf8(QJsonDocument(now).toJson(QJsonDocument::Compact)), then); });
         if (!refused.isEmpty())
             qWarning("The keyring didn't take the new sign-in: %s", qPrintable(refused));
     }
@@ -920,7 +920,7 @@ Task<QString> Sync::adding(QJsonObject fields, Added then, std::shared_ptr<Dav> 
         if (one.kind == account.kind && one.home == account.home && one.user == account.user)
             problem = tr("It is here already: %1").arg(one.name);
     if (problem.isEmpty()) {
-        const auto [refused] = co_await Reply<QString>([&](auto then) { m_secrets->write(account.id, u"Vitro Contacts: "_s + account.name, password, then); });
+        const auto [refused] = co_await Reply<QString>([&](auto then) { m_secrets->write(account.id, u"Waldrich Contacts: "_s + account.name, password, then); });
         problem = refused;
     }
     if (problem.isEmpty()) {
@@ -946,7 +946,7 @@ void Sync::setPassword(const QString &id, const QString &password, const std::fu
     const Account *account = m_store->account(id);
     if (!account || account->kind != "dav"_L1 || password.isEmpty())
         return then(tr("The name and the password are missing."));
-    m_secrets->write(id, u"Vitro Contacts: "_s + account->name, password, [=, this](const QString &problem) {
+    m_secrets->write(id, u"Waldrich Contacts: "_s + account->name, password, [=, this](const QString &problem) {
         if (const auto it = m_runs.find(id); problem.isEmpty() && it != m_runs.end()) {
             it->second.task = {};
             it->second.ready = false;
@@ -1068,7 +1068,7 @@ Task<bool> Sync::sign(QJsonObject fields, std::function<void(const QString &, co
     }
     if (problem.isEmpty()) {
         const QString kept = QString::fromUtf8(QJsonDocument(QJsonObject{{u"client"_s, client.id}, {u"secret"_s, client.secret}, {u"token"_s, grant.refresh}}).toJson(QJsonDocument::Compact));
-        const auto [refused] = co_await Reply<QString>([&](auto then) { m_secrets->write(account.id, u"Vitro Contacts: "_s + account.name, kept, then); });
+        const auto [refused] = co_await Reply<QString>([&](auto then) { m_secrets->write(account.id, u"Waldrich Contacts: "_s + account.name, kept, then); });
         problem = refused;
     }
     if (problem.isEmpty()) {

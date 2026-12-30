@@ -139,18 +139,18 @@ void Google::visit(QTcpSocket *socket, const QByteArray &line)
     const QUrlQuery query(url);
     const auto value = [&](const QString &name) { return query.queryItemValue(name, QUrl::FullyDecoded); };
     const auto say = [&](int code, const QString &text) {
-        const QByteArray page = "<!doctype html><meta charset=utf-8><meta name=viewport content=\"width=device-width\"><meta name=color-scheme content=\"light dark\"><title>Vitro Contacts</title><body style=\"font:18px system-ui;display:grid;place-items:center;min-height:90vh;margin:0\"><p>"
+        const QByteArray page = "<!doctype html><meta charset=utf-8><meta name=viewport content=\"width=device-width\"><meta name=color-scheme content=\"light dark\"><title>Waldrich Contacts</title><body style=\"font:18px system-ui;display:grid;place-items:center;min-height:90vh;margin:0\"><p>"
             + text.toHtmlEscaped().toUtf8();
-        socket->write("HTTP/1.1 " + QByteArray::number(code) + " Vitro\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: " + QByteArray::number(page.size()) + "\r\nConnection: close\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'\r\n\r\n" + page);
+        socket->write("HTTP/1.1 " + QByteArray::number(code) + " Waldrich\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: " + QByteArray::number(page.size()) + "\r\nConnection: close\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'\r\n\r\n" + page);
         socket->setParent(this); // the page still goes out when nobody listens any more
         socket->disconnectFromHost();
     };
     if (words.value(0) != "GET" || url.path().size() > 1 || m_state.isEmpty() || value(u"state"_s) != m_state)
-        return say(400, tr("This isn't the answer that Vitro Contacts waits for."));
+        return say(400, tr("This isn't the answer that Waldrich Contacts waits for."));
     const QString code = value(u"code"_s), error = value(u"error"_s);
     if (code.isEmpty() && error.isEmpty())
-        return say(400, tr("This isn't the answer that Vitro Contacts waits for."));
-    say(200, code.isEmpty() ? tr("Nothing was connected. You can close this page.") : tr("You can close this page and go back to Vitro Contacts."));
+        return say(400, tr("This isn't the answer that Waldrich Contacts waits for."));
+    say(200, code.isEmpty() ? tr("Nothing was connected. You can close this page.") : tr("You can close this page and go back to Waldrich Contacts."));
     const Granted then = std::exchange(m_then, {});
     const QString verifier = m_verifier, back = m_back;
     const Client client = m_client;

@@ -41,7 +41,7 @@ Photos::Photos(const Source &source, QObject *parent)
 
 void Photos::open(const QByteArray &bytes, QSize box, const std::function<void(const QImage &)> &then)
 {
-    const int fd = bytes.isEmpty() ? -1 : memfd_create("vitro-contacts", MFD_CLOEXEC);
+    const int fd = bytes.isEmpty() ? -1 : memfd_create("waldrich-contacts", MFD_CLOEXEC);
     if (fd < 0 || ::write(fd, bytes.constData(), bytes.size()) != bytes.size()) {
         if (fd >= 0)
             close(fd);

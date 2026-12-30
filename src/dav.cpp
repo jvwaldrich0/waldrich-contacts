@@ -129,7 +129,7 @@ void Dav::go(const QByteArray &method, const QUrl &url, const QList<QPair<QByteA
     }
     QNetworkRequest request(url);
     request.setTransferTimeout(Quiet);
-    request.setHeader(QNetworkRequest::UserAgentHeader, u"VitroContacts/" APP_VERSION ""_s);
+    request.setHeader(QNetworkRequest::UserAgentHeader, u"WaldrichContacts/" APP_VERSION ""_s);
     request.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
     request.setAttribute(QNetworkRequest::CookieSaveControlAttribute, QNetworkRequest::Manual);
     request.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::AlwaysNetwork);

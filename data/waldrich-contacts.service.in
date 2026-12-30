@@ -1,12 +1,12 @@
 [Unit]
-Description=Vitro Contacts: keeps the contacts and synchronizes them
+Description=Waldrich Contacts: keeps the contacts and synchronizes them
 # whatever ends it, it comes back
 StartLimitIntervalSec=0
 
 [Service]
 Type=dbus
 BusName=@APP_ID@
-ExecStart=@CMAKE_INSTALL_FULL_BINDIR@/vitro-contactsd
+ExecStart=@CMAKE_INSTALL_FULL_BINDIR@/waldrich-contactsd
 Restart=always
 RestartSec=1
 NoNewPrivileges=yes
