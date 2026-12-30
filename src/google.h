@@ -6,7 +6,7 @@
 #include <QTcpServer>
 #include <QTimer>
 
-// The sign-in is the one of Dynamic Island, with more to ask for.
+// The sign-in is the one of Waldrich Island, with more to ask for.
 // What of Google isn't CardDAV: signing in (OAuth 2.0 for desktop apps, with PKCE).
 class Google : public QObject
 {

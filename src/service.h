@@ -6,7 +6,7 @@
 
 #include <QDBusContext>
 
-// The contacts on the session bus, for the window and for other programs, like Dynamic Island.
+// The contacts on the session bus, for the window and for other programs, like Waldrich Island.
 // What it answers to a change is already on the disk; if it couldn't be written it answers with an error, and nothing changed.
 class Service : public QObject, protected QDBusContext
 {
