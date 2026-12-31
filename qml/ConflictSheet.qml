@@ -8,7 +8,7 @@ Sheet {
     property var conflict: ({ mine: {}, theirs: {} })
     glyph: "merge"
     light: true
-    cardWidth: 560
+    cardWidth: Theme.px(560)
     title: qsTr("Changed here and on the server")
     onDismissed: app.rest()
     function show(conflict) { sheet.conflict = conflict; open = true; }
@@ -35,7 +35,7 @@ Sheet {
             y: 12
             width: parent.width - 28
             spacing: 5
-            Text { text: version.name; color: Theme.dim; font.pixelSize: 11; font.weight: Font.DemiBold }
+            Text { text: version.name; color: Theme.dim; font.pixelSize: Theme.px(11); font.weight: Font.DemiBold }
             Repeater {
                 model: version.facts(version.person)
                 Text {
@@ -48,7 +48,7 @@ Sheet {
                     text: modelData
                     textFormat: Text.PlainText
                     color: same ? Theme.dim : Theme.text
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.px(13)
                     font.weight: same ? Font.Normal : Font.DemiBold
                 }
             }
@@ -56,7 +56,7 @@ Sheet {
     }
     Grid {
         width: parent.width
-        columns: width < 420 ? 1 : 2
+        columns: width < Theme.px(420) ? 1 : 2
         spacing: 10
         Version { name: qsTr("Here"); person: sheet.conflict.mine ?? {}; other: sheet.conflict.theirs ?? {} }
         Version { name: qsTr("On the server"); person: sheet.conflict.theirs ?? {}; other: sheet.conflict.mine ?? {} }

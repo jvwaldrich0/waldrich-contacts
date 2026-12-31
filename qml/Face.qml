@@ -5,7 +5,7 @@ import QtQuick
 Item {
     id: face
     property var person: ({}) // {id, name, photo}
-    property int size: 36
+    property int size: Theme.px(36)
     readonly property string name: person?.name ?? ""
     readonly property string letters: {
         const words = name.split(/\s+/).map(word => word.replace(/^[^0-9A-Za-z\u00aa-\uffff]+/, "")).filter(word => word), first = word => [...word][0] ?? "";

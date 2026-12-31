@@ -8,7 +8,7 @@ Sheet {
     property var groups: null // of Service::Duplicates; null while it looks
     glyph: "merge"
     light: true
-    cardWidth: 540
+    cardWidth: Theme.px(540)
     title: qsTr("Repeated ones")
     onDismissed: app.rest()
     onAccepted: dismiss()
@@ -16,7 +16,7 @@ Sheet {
         open = true;
         app.mirror.act("Duplicates", [], all => groups = all);
     }
-    component Words: Text { width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.12; color: Theme.dim; font.pixelSize: 12 }
+    component Words: Text { width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.12; color: Theme.dim; font.pixelSize: Theme.px(12) }
     Words { text: sheet.groups === null ? qsTr("Looking…") : sheet.groups.length ? qsTr("These seem to be the same. Nothing is merged by itself: look at each one.") : qsTr("No contact seems to be there twice. To merge others, choose them in the list with Ctrl and the mouse.") }
     Repeater {
         model: (sheet.groups ?? []).slice(0, 100) // shortcut: the first 100, the next ones come when these are done
@@ -42,21 +42,21 @@ Sheet {
                         required property var modelData
                         width: parent.width
                         spacing: 10
-                        Face { size: 28; person: one.modelData }
+                        Face { size: Theme.px(28); person: one.modelData }
                         Column {
-                            width: parent.width - 38
+                            width: parent.width - 10 - Theme.px(28)
                             anchors.verticalCenter: parent.verticalCenter
-                            Text { width: parent.width; elide: Text.ElideRight; text: one.modelData.name; textFormat: Text.PlainText; color: Theme.text; font.pixelSize: 13 }
-                            Text { width: parent.width; elide: Text.ElideRight; text: [one.modelData.note, sheet.app.whereIs(one.modelData.book)].filter(t => t).join("  ·  "); textFormat: Text.PlainText; color: Theme.dim; font.pixelSize: 11 }
+                            Text { width: parent.width; elide: Text.ElideRight; text: one.modelData.name; textFormat: Text.PlainText; color: Theme.text; font.pixelSize: Theme.px(13) }
+                            Text { width: parent.width; elide: Text.ElideRight; text: [one.modelData.note, sheet.app.whereIs(one.modelData.book)].filter(t => t).join("  ·  "); textFormat: Text.PlainText; color: Theme.dim; font.pixelSize: Theme.px(11) }
                         }
                     }
                 }
                 Flow {
                     width: parent.width
                     spacing: 6
-                    PillButton { implicitHeight: 28; primary: true; text: qsTr("Look and merge…"); onClicked: { sheet.open = false; sheet.app.merge(group.modelData.ids, () => sheet.show()); } }
-                    PillButton { implicitHeight: 28; text: qsTr("Not the same"); onClicked: sheet.app.mirror.send("Apart", group.modelData.ids, [], () => sheet.show()) }
-                    Text { height: 28; verticalAlignment: Text.AlignVCenter; text: ({ email: qsTr("same e-mail"), phone: qsTr("same phone"), name: qsTr("same name") })[group.modelData.why] ?? ""; color: Theme.dim; font.pixelSize: 11 }
+                    PillButton { implicitHeight: Theme.px(28); primary: true; text: qsTr("Look and merge…"); onClicked: { sheet.open = false; sheet.app.merge(group.modelData.ids, () => sheet.show()); } }
+                    PillButton { implicitHeight: Theme.px(28); text: qsTr("Not the same"); onClicked: sheet.app.mirror.send("Apart", group.modelData.ids, [], () => sheet.show()) }
+                    Text { height: Theme.px(28); verticalAlignment: Text.AlignVCenter; text: ({ email: qsTr("same e-mail"), phone: qsTr("same phone"), name: qsTr("same name") })[group.modelData.why] ?? ""; color: Theme.dim; font.pixelSize: Theme.px(11) }
                 }
             }
         }

@@ -30,12 +30,12 @@ Column {
             radius: 14
             color: Theme.card
             border.color: Theme.edge
-            Glyph { x: 14; y: 17; size: 18; name: group.modelData.glyph; color: Theme.accent }
+            Glyph { x: 14; y: Theme.px(17); size: Theme.px(18); name: group.modelData.glyph; color: Theme.accent }
             Column {
                 id: rows
-                x: 40
+                x: 22 + Theme.px(18)
                 y: 4
-                width: parent.width - 44
+                width: parent.width - x - 4
                 Repeater {
                     model: group.modelData.rows
                     Rectangle {
@@ -60,17 +60,17 @@ Column {
                             id: words
                             x: 8
                             y: 7
-                            width: parent.width - 16 - (facts.plain ? 0 : row.modelData.link ? 64 : 34)
+                            width: parent.width - 16 - (facts.plain ? 0 : (row.modelData.link ? 8 : 6) + Theme.px(28) * (row.modelData.link ? 2 : 1))
                             spacing: 1
-                            Text { width: parent.width; wrapMode: Text.Wrap; text: row.modelData.text; textFormat: Text.PlainText; color: Theme.text; font.pixelSize: 14; font.features: ({ "tnum": 1 }); maximumLineCount: 60; elide: Text.ElideRight }
-                            Text { width: parent.width; elide: Text.ElideRight; text: row.modelData.note; textFormat: Text.PlainText; color: Theme.dim; font.pixelSize: 11 }
+                            Text { width: parent.width; wrapMode: Text.Wrap; text: row.modelData.text; textFormat: Text.PlainText; color: Theme.text; font.pixelSize: Theme.px(14); font.features: ({ "tnum": 1 }); maximumLineCount: 60; elide: Text.ElideRight }
+                            Text { width: parent.width; elide: Text.ElideRight; text: row.modelData.note; textFormat: Text.PlainText; color: Theme.dim; font.pixelSize: Theme.px(11) }
                         }
                         MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; enabled: !facts.plain; cursorShape: Qt.PointingHandCursor; onClicked: row.take() }
                         Row {
                             visible: !facts.plain
                             anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
-                            GlyphButton { id: go; property bool hovered: false; HoverHandler { onHoveredChanged: go.hovered = hovered } visible: !!row.modelData.link; size: 16; glyph: row.modelData.link?.startsWith("mailto:") ? "mail" : "open-in-new"; label: row.modelData.does ?? ""; onClicked: facts.app.mirror.visit(row.modelData.link) }
-                            GlyphButton { id: copy; property bool hovered: false; HoverHandler { onHoveredChanged: copy.hovered = hovered } activeFocusOnTab: false; size: 16; opacity: row.near ? 1 : 0.35; glyph: "content-copy"; label: qsTr("Copy"); onClicked: row.take() }
+                            GlyphButton { id: go; property bool hovered: false; HoverHandler { onHoveredChanged: go.hovered = hovered } visible: !!row.modelData.link; size: Theme.px(16); glyph: row.modelData.link?.startsWith("mailto:") ? "mail" : "open-in-new"; label: row.modelData.does ?? ""; onClicked: facts.app.mirror.visit(row.modelData.link) }
+                            GlyphButton { id: copy; property bool hovered: false; HoverHandler { onHoveredChanged: copy.hovered = hovered } activeFocusOnTab: false; size: Theme.px(16); opacity: row.near ? 1 : 0.35; glyph: "content-copy"; label: qsTr("Copy"); onClicked: row.take() }
                         }
                     }
                 }

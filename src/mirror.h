@@ -19,7 +19,6 @@ class Mirror : public QObject
     Q_PROPERTY(int stamp READ stamp NOTIFY listed) // another number when a contact is another one
     Q_PROPERTY(People *people READ people CONSTANT)
     Q_PROPERTY(QString today READ today NOTIFY dayChanged)
-    Q_PROPERTY(qreal pace READ pace CONSTANT) // of the animations, as set for the desktop: 0 is none
 
 public:
     explicit Mirror(QObject *parent = nullptr);
@@ -29,7 +28,6 @@ public:
     People *people() { return &m_people; }
     Photos *photos() { return &m_photos; }
     QString today() const { return m_today; }
-    qreal pace() const;
 
     // Days, written as the locale does. One without a year is --04-12.
     Q_INVOKABLE QString write(const QString &day) const;

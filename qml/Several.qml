@@ -59,7 +59,7 @@ Column {
                 spacing: 5
                 Item {
                     width: parent.width
-                    height: 28
+                    height: Theme.px(28)
                     Chip {
                         id: chip
                         visible: !entry.model.own
@@ -67,8 +67,8 @@ Column {
                         glyph: several.glyph
                         onClicked: several.app.menu([...several.kinds.map(kind => ({ name: Say.kind(kind), act: () => rows.setProperty(entry.index, "kind", kind) })), { name: qsTr("Another name…"), line: true, act: () => { rows.setProperty(entry.index, "own", true); Qt.callLater(() => own.input.forceActiveFocus()); } }], mapToItem(null, 0, height + 2))
                     }
-                    TextBox { id: own; visible: entry.model.own; width: parent.width - 34; implicitHeight: 28; hint: qsTr("Name of this one"); text: entry.model.label; onEdited: rows.setProperty(entry.index, "label", text) }
-                    GlyphButton { anchors { right: parent.right; verticalCenter: parent.verticalCenter } size: 16; glyph: "close"; label: qsTr("Take away"); onClicked: rows.remove(entry.index) }
+                    TextBox { id: own; visible: entry.model.own; width: parent.width - 6 - Theme.px(28); implicitHeight: Theme.px(28); hint: qsTr("Name of this one"); text: entry.model.label; onEdited: rows.setProperty(entry.index, "label", text) }
+                    GlyphButton { anchors { right: parent.right; verticalCenter: parent.verticalCenter } size: Theme.px(16); glyph: "close"; label: qsTr("Take away"); onClicked: rows.remove(entry.index) }
                 }
                 Flow {
                     width: parent.width
@@ -81,7 +81,7 @@ Column {
                             readonly property bool half: ["code", "city", "region", "country"].includes(modelData)
                             visible: !["extra", "box"].includes(modelData) || text !== "" || several.before.some(one => one.id === entry.model.entry && one[modelData])
                             width: half ? (parent.width - 5) / 2 : parent.width
-                            implicitHeight: 36
+                            implicitHeight: Theme.px(36)
                             hint: several.address ? several.names[modelData] : several.hint
                             text: entry.model[modelData]
                             onEdited: rows.setProperty(entry.index, modelData, text)
@@ -91,5 +91,5 @@ Column {
             }
         }
     }
-    PillButton { implicitHeight: 28; glyph: "add"; text: several.title; onClicked: several.add() }
+    PillButton { implicitHeight: Theme.px(28); glyph: "add"; text: several.title; onClicked: several.add() }
 }

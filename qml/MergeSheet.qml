@@ -10,7 +10,7 @@ Sheet {
     property bool busy: false
     property var then: null
     glyph: "merge"
-    cardWidth: 540
+    cardWidth: Theme.px(540)
     title: qsTr("Merge %n contact(s)", "", ids.length)
     onDismissed: finish()
     onAccepted: go()
@@ -34,7 +34,7 @@ Sheet {
         });
     }
     Connections { target: sheet.app.mirror; enabled: sheet.open; function onFailed() { sheet.busy = false; if (!sheet.result) sheet.open = false; } }
-    component Words: Text { width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.12; color: Theme.dim; font.pixelSize: 12 }
+    component Words: Text { width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.12; color: Theme.dim; font.pixelSize: Theme.px(12) }
     Words { text: qsTr("Which one gives the name, the picture and the birthday?") }
     Repeater {
         model: sheet.ids.slice().sort((a, b) => a - b) // they stay where they are when another one is chosen
@@ -45,7 +45,7 @@ Sheet {
             readonly property bool on: sheet.ids[0] === modelData
             function choose() { if (!on && !sheet.busy) sheet.look([modelData, ...sheet.ids.filter(id => id !== modelData)]); }
             width: parent.width
-            height: 50
+            height: Theme.px(50)
             radius: 12
             color: on ? Qt.alpha(Theme.accent, Theme.dark ? 0.26 : 0.18) : press.containsMouse ? Theme.hover : Theme.row
             border.width: activeFocus ? 2 : 1
@@ -56,29 +56,29 @@ Sheet {
             Accessible.checked: on
             Accessible.onPressAction: choose()
             Keys.onSpacePressed: choose()
-            Face { x: 8; anchors.verticalCenter: parent.verticalCenter; size: 34; person: one.person }
+            Face { x: 8; anchors.verticalCenter: parent.verticalCenter; size: Theme.px(34); person: one.person }
             Column {
-                x: 52
-                width: parent.width - 86
+                x: 18 + Theme.px(34)
+                width: parent.width - x - 16 - Theme.px(18)
                 anchors.verticalCenter: parent.verticalCenter
-                Text { width: parent.width; elide: Text.ElideRight; text: one.person.name ?? ""; textFormat: Text.PlainText; color: Theme.text; font.pixelSize: 13; font.weight: one.on ? Font.DemiBold : Font.Normal }
-                Text { width: parent.width; elide: Text.ElideRight; text: [one.person.note, sheet.app.whereIs(one.person.book)].filter(t => t).join("  ·  "); textFormat: Text.PlainText; color: Theme.dim; font.pixelSize: 11 }
+                Text { width: parent.width; elide: Text.ElideRight; text: one.person.name ?? ""; textFormat: Text.PlainText; color: Theme.text; font.pixelSize: Theme.px(13); font.weight: one.on ? Font.DemiBold : Font.Normal }
+                Text { width: parent.width; elide: Text.ElideRight; text: [one.person.note, sheet.app.whereIs(one.person.book)].filter(t => t).join("  ·  "); textFormat: Text.PlainText; color: Theme.dim; font.pixelSize: Theme.px(11) }
             }
-            Glyph { visible: one.on; anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } size: 18; name: "check"; color: Theme.accent }
+            Glyph { visible: one.on; anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } size: Theme.px(18); name: "check"; color: Theme.accent }
             MouseArea { id: press; anchors.fill: parent; hoverEnabled: true; onClicked: one.choose() }
         }
     }
-    Text { topPadding: 6; text: qsTr("This is how it will be"); color: Theme.dim; font.pixelSize: 12; font.weight: Font.DemiBold }
+    Text { topPadding: 6; text: qsTr("This is how it will be"); color: Theme.dim; font.pixelSize: Theme.px(12); font.weight: Font.DemiBold }
     Row {
         visible: !!sheet.result
         spacing: 12
         width: parent.width
-        Face { size: 44; person: ({ id: sheet.ids.find(id => sheet.app.mirror.people.one(id).photo === sheet.result?.photo) ?? 0, name: sheet.result?.name, photo: sheet.ids.some(id => sheet.app.mirror.people.one(id).photo === sheet.result?.photo) ? sheet.result?.photo : "" }) }
+        Face { size: Theme.px(44); person: ({ id: sheet.ids.find(id => sheet.app.mirror.people.one(id).photo === sheet.result?.photo) ?? 0, name: sheet.result?.name, photo: sheet.ids.some(id => sheet.app.mirror.people.one(id).photo === sheet.result?.photo) ? sheet.result?.photo : "" }) }
         Column {
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - 56
-            Text { width: parent.width; wrapMode: Text.Wrap; text: sheet.result?.name ?? ""; textFormat: Text.PlainText; color: Theme.text; font.pixelSize: 16; font.weight: Font.DemiBold }
-            Text { visible: text !== ""; width: parent.width; wrapMode: Text.Wrap; text: sheet.result ? Say.work(sheet.result) : ""; textFormat: Text.PlainText; color: Theme.dim; font.pixelSize: 12 }
+            width: parent.width - 12 - Theme.px(44)
+            Text { width: parent.width; wrapMode: Text.Wrap; text: sheet.result?.name ?? ""; textFormat: Text.PlainText; color: Theme.text; font.pixelSize: Theme.px(16); font.weight: Font.DemiBold }
+            Text { visible: text !== ""; width: parent.width; wrapMode: Text.Wrap; text: sheet.result ? Say.work(sheet.result) : ""; textFormat: Text.PlainText; color: Theme.dim; font.pixelSize: Theme.px(12) }
         }
     }
     Facts { width: parent.width; app: sheet.app; plain: true; person: sheet.result ?? {} }

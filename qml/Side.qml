@@ -18,7 +18,7 @@ Item {
     }
     ListView {
         id: list
-        anchors { fill: parent; bottomMargin: 38 }
+        anchors { fill: parent; bottomMargin: 8 + Theme.px(30) }
         clip: true
         acceptedButtons: Qt.NoButton
         boundsBehavior: Flickable.StopAtBounds
@@ -36,7 +36,7 @@ Item {
                 head ? modelData.account && side.app.accountMenu(modelData.account, point) : modelData.book ? side.app.bookMenu(modelData.book, point) : 0;
             }
             width: list.width
-            height: head ? 34 : 32
+            height: Theme.px(head ? 34 : 32)
             activeFocusOnTab: !head
             Accessible.role: head ? Accessible.StaticText : Accessible.Button
             Accessible.name: head ? modelData.head : modelData.name
@@ -48,28 +48,28 @@ Item {
             Keys.onDownPressed: nextItemInFocusChain(true).forceActiveFocus()
             Keys.onUpPressed: nextItemInFocusChain(false).forceActiveFocus()
             Rectangle { visible: !row.head; anchors { fill: parent; topMargin: 1; bottomMargin: 1 } radius: 10; color: row.on ? Qt.alpha(Theme.accent, Theme.dark ? 0.26 : 0.18) : over.containsMouse ? Theme.hover : "transparent"; border.width: row.activeFocus ? 2 : 0; border.color: Theme.accent }
-            Text { visible: row.head; anchors { left: parent.left; leftMargin: 10; right: state.left; bottom: parent.bottom; bottomMargin: 6 } elide: Text.ElideRight; text: row.modelData.head ?? ""; textFormat: Text.PlainText; color: Theme.dim; font.pixelSize: 11; font.weight: Font.DemiBold }
-            Glyph { visible: !row.head; x: 9; anchors.verticalCenter: parent.verticalCenter; size: 17; name: row.off ? "visibility-off" : row.modelData.glyph ?? ""; color: row.on ? Theme.accent : Theme.dim }
-            Text { visible: !row.head; anchors { left: parent.left; leftMargin: 35; right: state.left; rightMargin: 4; verticalCenter: parent.verticalCenter } elide: Text.ElideRight; text: row.modelData.name ?? ""; textFormat: Text.PlainText; color: row.off ? Theme.dim : Theme.text; font.pixelSize: 13 }
+            Text { visible: row.head; anchors { left: parent.left; leftMargin: 10; right: state.left; bottom: parent.bottom; bottomMargin: 6 } elide: Text.ElideRight; text: row.modelData.head ?? ""; textFormat: Text.PlainText; color: Theme.dim; font.pixelSize: Theme.px(11); font.weight: Font.DemiBold }
+            Glyph { visible: !row.head; x: 9; anchors.verticalCenter: parent.verticalCenter; size: Theme.px(17); name: row.off ? "visibility-off" : row.modelData.glyph ?? ""; color: row.on ? Theme.accent : Theme.dim }
+            Text { visible: !row.head; anchors { left: parent.left; leftMargin: 18 + Theme.px(17); right: state.left; rightMargin: 4; verticalCenter: parent.verticalCenter } elide: Text.ElideRight; text: row.modelData.name ?? ""; textFormat: Text.PlainText; color: row.off ? Theme.dim : Theme.text; font.pixelSize: Theme.px(13) }
             MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton; onClicked: mouse => mouse.button === Qt.RightButton ? row.menu(mouse) : row.head ? 0 : row.choose() }
             Row {
                 id: state
                 anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter; verticalCenterOffset: row.head ? 4 : 0 }
-                Glyph { visible: row.modelData.book?.readOnly === true || row.modelData.book?.state === "gone"; anchors.verticalCenter: parent.verticalCenter; size: 13; name: row.modelData.book?.state === "gone" ? "cloud-off" : "lock"; color: Theme.faint }
+                Glyph { visible: row.modelData.book?.readOnly === true || row.modelData.book?.state === "gone"; anchors.verticalCenter: parent.verticalCenter; size: Theme.px(13); name: row.modelData.book?.state === "gone" ? "cloud-off" : "lock"; color: Theme.faint }
                 GlyphButton {
                     visible: row.head && !!row.modelData.account
-                    size: 15
+                    size: Theme.px(15)
                     glyph: row.trouble === "offline" ? "cloud-off" : row.trouble ? "sync-problem" : "sync"
                     spinning: row.modelData.account?.state === "syncing"
                     tint: row.trouble && row.trouble !== "offline" ? Theme.warning : Theme.dim
                     label: row.modelData.account?.problem || (row.modelData.account?.last ? qsTr("Synchronized: %1").arg(side.mirror.moment(row.modelData.account.last)) : qsTr("Synchronize"))
                     onClicked: row.trouble === "password" ? side.app.password(row.modelData.account) : side.mirror.act("SyncNow")
                 }
-                Text { visible: !dots.visible && (row.modelData.count ?? 0) > 0; anchors.verticalCenter: parent.verticalCenter; rightPadding: 6; text: row.modelData.count ?? ""; color: Theme.dim; font.pixelSize: 11; font.features: ({ "tnum": 1 }) }
-                GlyphButton { id: dots; property bool hovered: false; visible: (over.containsMouse || hovered || row.activeFocus) && !!(row.modelData.account || row.modelData.book); activeFocusOnTab: false; HoverHandler { onHoveredChanged: dots.hovered = hovered } size: 16; glyph: "more-horiz"; label: qsTr("More"); onClicked: row.menu({ x: row.width - 20, y: row.height }) }
+                Text { visible: !dots.visible && (row.modelData.count ?? 0) > 0; anchors.verticalCenter: parent.verticalCenter; rightPadding: 6; text: row.modelData.count ?? ""; color: Theme.dim; font.pixelSize: Theme.px(11); font.features: ({ "tnum": 1 }) }
+                GlyphButton { id: dots; property bool hovered: false; visible: (over.containsMouse || hovered || row.activeFocus) && !!(row.modelData.account || row.modelData.book); activeFocusOnTab: false; HoverHandler { onHoveredChanged: dots.hovered = hovered } size: Theme.px(16); glyph: "more-horiz"; label: qsTr("More"); onClicked: row.menu({ x: row.width - 20, y: row.height }) }
             }
         }
     }
     Thumb { list: list }
-    PillButton { anchors { left: parent.left; bottom: parent.bottom } implicitHeight: 30; glyph: "add"; text: qsTr("Account"); onClicked: side.app.addMenu(mapToItem(null, 0, -160)) }
+    PillButton { anchors { left: parent.left; bottom: parent.bottom } implicitHeight: Theme.px(30); glyph: "add"; text: qsTr("Account"); onClicked: side.app.addMenu(mapToItem(null, 0, -Theme.px(160))) }
 }

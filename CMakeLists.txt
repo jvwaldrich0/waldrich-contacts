@@ -11,6 +11,7 @@ endif()
 
 find_package(Qt6 6.9 REQUIRED COMPONENTS DBus Network Sql Quick Svg Widgets LinguistTools)
 find_package(Qt6 OPTIONAL_COMPONENTS Test)
+find_package(KF6Config REQUIRED)
 find_package(KF6WindowSystem REQUIRED)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(LIBS REQUIRED IMPORTED_TARGET libpsl libsecret-1)
@@ -35,9 +36,9 @@ set_source_files_properties(qml/Theme.qml qml/Say.qml PROPERTIES QT_QML_SINGLETO
 if(EXISTS ${CMAKE_SOURCE_DIR}/src/main.cpp)
 qt_add_executable(waldrich-contacts src/main.cpp)
 qt_add_qml_module(waldrich-contacts URI WaldrichContacts
-    SOURCES src/mirror.h src/mirror.cpp src/people.h src/people.cpp src/photos.h src/photos.cpp src/decoder.h src/decoder.cpp src/pool.h src/pool.cpp src/frame.h src/frame.cpp src/mark.h src/mark.cpp
+    SOURCES src/mirror.h src/mirror.cpp src/people.h src/people.cpp src/photos.h src/photos.cpp src/decoder.h src/decoder.cpp src/pool.h src/pool.cpp src/desktop.h src/desktop.cpp src/frame.h src/frame.cpp src/mark.h src/mark.cpp
     QML_FILES ${QML_FILES})
-target_link_libraries(waldrich-contacts PRIVATE cards Qt6::DBus Qt6::Quick Qt6::Svg Qt6::Widgets KF6::WindowSystem)
+target_link_libraries(waldrich-contacts PRIVATE cards Qt6::DBus Qt6::Quick Qt6::Svg Qt6::Widgets KF6::ConfigCore KF6::WindowSystem)
 qt_add_resources(waldrich-contacts "icon" PREFIX "/" BASE data FILES data/icon.svg)
 qt_add_translations(TARGETS waldrich-contacts waldrich-contactsd SOURCE_TARGETS waldrich-contacts waldrich-contactsd core cards PLURALS_TS_FILE i18n/waldrich-contacts_en.ts TS_FILES i18n/waldrich-contacts_pt.ts i18n/waldrich-contacts_es.ts RESOURCE_PREFIX /i18n)
 endif()
@@ -70,6 +71,10 @@ if(TARGET Qt6::Test)
     target_compile_definitions(waldrich-contactsd-test PRIVATE FAKE_GOOGLE="http://127.0.0.1:8099")
     list(APPEND OURS waldrich-contactsd-test)
     add_test(NAME outside COMMAND python3 ${CMAKE_SOURCE_DIR}/tests/service.py $<TARGET_FILE:waldrich-contactsd>)
+    qt_add_executable(tst_look EXCLUDE_FROM_ALL tests/tst_look.cpp src/desktop.h src/desktop.cpp)
+    list(APPEND OURS tst_look)
+    target_link_libraries(tst_look PRIVATE Qt6::Gui Qt6::Qml Qt6::Test KF6::ConfigCore)
+    add_test(NAME look COMMAND dbus-run-session -- $<TARGET_FILE:tst_look>) # on a bus of its own, away from the desktop
 endif()
 foreach(target ${OURS})
     target_include_directories(${target} PRIVATE src)

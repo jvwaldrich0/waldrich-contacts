@@ -14,8 +14,6 @@
 #include <QJsonObject>
 #include <QQmlEngine>
 #include <QRegularExpression>
-#include <QSettings>
-#include <QStandardPaths>
 #include <QTimer>
 
 using namespace Qt::StringLiterals;
@@ -63,11 +61,6 @@ void Mirror::beat()
     }
     const qint64 left = QDateTime::currentDateTime().msecsTo(QDate::currentDate().addDays(1).startOfDay());
     QTimer::singleShot(std::clamp<qint64>(left + 500, 500, 3'600'000), Qt::CoarseTimer, this, &Mirror::beat); // an hour at most: a timer doesn't count while the computer sleeps
-}
-
-qreal Mirror::pace() const
-{
-    return qBound(0.0, QSettings(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/kdeglobals"_s, QSettings::IniFormat).value(u"KDE/AnimationDurationFactor"_s, 1.0).toDouble(), 4.0);
 }
 
 // ---- Days
