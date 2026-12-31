@@ -28,18 +28,18 @@ Item {
     TextBox {
         id: search
         width: parent.width
-        implicitHeight: 34
+        implicitHeight: Theme.px(34)
         hint: qsTr("Search")
-        room: 22
+        room: Theme.px(22)
         onEdited: { pane.app.mirror.search(text); list.positionViewAtBeginning(); }
         input.Keys.onDownPressed: { pane.step(1); list.forceActiveFocus(); }
         input.Keys.onEscapePressed: { pane.clear(); list.forceActiveFocus(); }
         onAccepted: { if (list.count) { pane.app.look(pane.people.idAt(Math.max(0, list.currentIndex))); if (!pane.app.compact) list.forceActiveFocus(); } }
-        GlyphButton { anchors { right: parent.right; rightMargin: 3; verticalCenter: parent.verticalCenter } size: 15; glyph: search.text ? "close" : "search"; label: search.text ? qsTr("Clear") : qsTr("Search"); activeFocusOnTab: false; onClicked: search.text ? pane.clear() : search.input.forceActiveFocus() }
+        GlyphButton { anchors { right: parent.right; rightMargin: 3; verticalCenter: parent.verticalCenter } size: Theme.px(15); glyph: search.text ? "close" : "search"; label: search.text ? qsTr("Clear") : qsTr("Search"); activeFocusOnTab: false; onClicked: search.text ? pane.clear() : search.input.forceActiveFocus() }
     }
     ListView {
         id: list
-        anchors { fill: parent; topMargin: 42; bottomMargin: bar.shown ? bar.height + 8 : 0 }
+        anchors { fill: parent; topMargin: search.height + 8; bottomMargin: bar.shown ? bar.height + 8 : 0 }
         acceptedButtons: Qt.NoButton
         clip: true
         reuseItems: true
@@ -52,8 +52,8 @@ Item {
         section.delegate: Item {
             required property string section
             width: list.width
-            height: section ? 26 : 0
-            Text { visible: parent.section !== ""; x: 10; anchors.bottom: parent.bottom; anchors.bottomMargin: 4; text: parent.section; textFormat: Text.PlainText; color: Theme.dim; font.pixelSize: 11; font.weight: Font.DemiBold }
+            height: section ? Theme.px(26) : 0
+            Text { visible: parent.section !== ""; x: 10; anchors.bottom: parent.bottom; anchors.bottomMargin: 4; text: parent.section; textFormat: Text.PlainText; color: Theme.dim; font.pixelSize: Theme.px(11); font.weight: Font.DemiBold }
         }
         Accessible.role: Accessible.List
         Accessible.name: qsTr("Contacts")
@@ -65,7 +65,7 @@ Item {
         Keys.onMenuPressed: if (currentItem) currentItem.menu({ x: 40, y: 40 })
         Keys.onEscapePressed: { pane.people.pickNone(); pane.clear(); }
         Keys.onPressed: event => {
-            const page = Math.max(1, Math.floor(height / 54) - 1);
+            const page = Math.max(1, Math.floor(height / Theme.px(54)) - 1);
             if (event.key === Qt.Key_PageDown || event.key === Qt.Key_PageUp)
                 pane.step(event.key === Qt.Key_PageDown ? page : -page);
             else if (event.key === Qt.Key_Home || event.key === Qt.Key_End)
@@ -92,7 +92,7 @@ Item {
             required property bool picked
             readonly property bool on: ListView.isCurrentItem
             width: list.width - 8
-            height: 54
+            height: Theme.px(54)
             Accessible.role: Accessible.ListItem
             Accessible.name: name + (note ? ", " + note : "")
             Accessible.selected: on
@@ -105,24 +105,24 @@ Item {
                 border.width: row.on && list.activeFocus ? 1.5 : 0
                 border.color: Theme.accent
             }
-            Face { id: face; x: 8; anchors.verticalCenter: parent.verticalCenter; size: 36; person: ({ id: row.person, name: row.name, photo: row.photo }) }
+            Face { id: face; x: 8; anchors.verticalCenter: parent.verticalCenter; size: Theme.px(36); person: ({ id: row.person, name: row.name, photo: row.photo }) }
             Rectangle { // chosen to do something with more than one
                 visible: row.picked || (pane.picking && over.containsMouse)
                 anchors { right: face.right; bottom: face.bottom; margins: -3 }
-                width: 17
-                height: 17
-                radius: 9
+                width: Theme.px(17)
+                height: Theme.px(17)
+                radius: height / 2
                 color: row.picked ? Theme.accent : Theme.popup
                 border.color: Theme.line
-                Glyph { visible: row.picked; anchors.centerIn: parent; size: 13; name: "check"; color: "#ffffff" }
+                Glyph { visible: row.picked; anchors.centerIn: parent; size: Theme.px(13); name: "check"; color: Theme.accentText }
             }
             Column {
-                x: 54
-                width: parent.width - 60
+                x: 18 + Theme.px(36)
+                width: parent.width - x - 6
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 1
-                Text { width: parent.width; elide: Text.ElideRight; text: row.name; textFormat: Text.PlainText; color: Theme.text; font.pixelSize: 14 }
-                Text { visible: text !== ""; width: parent.width; elide: Text.ElideRight; text: row.note; textFormat: Text.PlainText; color: Theme.dim; font.pixelSize: 11 }
+                Text { width: parent.width; elide: Text.ElideRight; text: row.name; textFormat: Text.PlainText; color: Theme.text; font.pixelSize: Theme.px(14) }
+                Text { visible: text !== ""; width: parent.width; elide: Text.ElideRight; text: row.note; textFormat: Text.PlainText; color: Theme.dim; font.pixelSize: Theme.px(11) }
             }
             MouseArea {
                 id: over
@@ -158,12 +158,12 @@ Item {
         id: bar
         property bool shown: pane.picking
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        height: 44
+        height: Theme.px(44)
         radius: 14
         visible: shown
         color: Theme.popup
         border.color: Theme.line
-        Text { anchors { left: parent.left; leftMargin: 14; right: does.left; verticalCenter: parent.verticalCenter } elide: Text.ElideRight; text: qsTr("%n chosen", "", pane.people.picked.length); color: Theme.text; font.pixelSize: 12 }
+        Text { anchors { left: parent.left; leftMargin: 14; right: does.left; verticalCenter: parent.verticalCenter } elide: Text.ElideRight; text: qsTr("%n chosen", "", pane.people.picked.length); color: Theme.text; font.pixelSize: Theme.px(12) }
         Row {
             id: does
             anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }

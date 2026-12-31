@@ -64,7 +64,7 @@ Sheet {
         active: false
         sourceComponent: FileDialog { currentFolder: StandardPaths.writableLocation(StandardPaths.DownloadLocation); title: qsTr("The file from Google"); nameFilters: ["JSON (*.json)", qsTr("All files (*)")]; onAccepted: sheet.send({ file: sheet.app.mirror.local(selectedFile) }) }
     }
-    component Words: Text { width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.12; color: Theme.dim; font.pixelSize: 12; linkColor: Theme.accent; onLinkActivated: link => sheet.app.mirror.visit(link); HoverHandler { enabled: parent.hoveredLink !== ""; cursorShape: Qt.PointingHandCursor } }
+    component Words: Text { width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.12; color: Theme.dim; font.pixelSize: Theme.px(12); linkColor: Theme.accent; onLinkActivated: link => sheet.app.mirror.visit(link); HoverHandler { enabled: parent.hoveredLink !== ""; cursorShape: Qt.PointingHandCursor } }
     Words {
         visible: sheet.step !== "waiting"
         text: sheet.again ? qsTr("Your browser opens, and Google asks if Contacts may see and change your contacts.")
@@ -74,7 +74,7 @@ Sheet {
     }
     TextBox { id: id_; visible: sheet.byHand && !sheet.again && sheet.step !== "waiting"; width: parent.width; label: qsTr("Client ID"); hint: "….apps.googleusercontent.com" }
     TextBox { id: secret; visible: id_.visible; width: parent.width; label: qsTr("Client secret"); secret: true }
-    Words { visible: sheet.step === "waiting"; text: qsTr("Your browser is open: choose the account there and allow it. This goes on by itself after that."); color: Theme.text; font.pixelSize: 13 }
+    Words { visible: sheet.step === "waiting"; text: qsTr("Your browser is open: choose the account there and allow it. This goes on by itself after that."); color: Theme.text; font.pixelSize: Theme.px(13) }
     Words { visible: !sheet.step; text: qsTr("If another program here uses the same client ID, like Waldrich Calendar, both work. Taking the account away from one of them ends the sign-in of the other too.") }
     Words { visible: !sheet.step; text: qsTr("The sign-in goes to the keyring of the system, and to Google only.") }
     Words { visible: text !== ""; text: sheet.problem; textFormat: Text.PlainText; color: Theme.danger }

@@ -43,7 +43,7 @@ Sheet {
         kind === "password" ? app.mirror.act("SetPassword", [account.id, password.text], done) : app.mirror.tell("AddAccount", { kind: kind, url: url.text.trim(), user: user.text.trim(), password: password.text, name: name.text.trim(), plain: plain }, done);
     }
     Connections { target: sheet.app.mirror; function onFailed() { sheet.busy = false; } }
-    component Words: Text { width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.12; color: Theme.dim; font.pixelSize: 12 }
+    component Words: Text { width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.12; color: Theme.dim; font.pixelSize: Theme.px(12) }
     Words {
         text: sheet.kind === "password" ? sheet.account.problem ?? ""
             : qsTr("Any server with CardDAV: Nextcloud, Fastmail, iCloud, Radicale and others. The address of the site is enough. With login in two steps, make a password for this app on the site.")

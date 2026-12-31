@@ -8,8 +8,8 @@ Item {
     property color tint: Theme.dim
     property string label
     signal toggled
-    implicitWidth: 16
-    implicitHeight: 16
+    implicitWidth: Theme.px(16)
+    implicitHeight: Theme.px(16)
     Accessible.role: Accessible.CheckBox
     Accessible.name: label
     Accessible.checked: done

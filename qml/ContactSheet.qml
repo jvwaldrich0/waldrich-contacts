@@ -18,7 +18,7 @@ Sheet {
     readonly property bool dirty: open && Object.keys(changes()).length > 0
     glyph: was.id ? "edit" : "person"
     title: was.id ? qsTr("Edit contact") : qsTr("New contact")
-    cardWidth: 520
+    cardWidth: Theme.px(520)
     first: firstName.input
     onAccepted: save(false)
     onDismissed: app.rest()
@@ -121,17 +121,17 @@ Sheet {
             onAccepted: sheet.app.mirror.picture(selectedFile, data => { if (!data) return sheet.app.toast(qsTr("This file isn't a picture that can be opened."), "error"); sheet.picture = data; ++sheet.turn; })
         }
     }
-    component Head: Text { width: parent.width; topPadding: 6; color: Theme.dim; font.pixelSize: 12; font.weight: Font.DemiBold }
+    component Head: Text { width: parent.width; topPadding: 6; color: Theme.dim; font.pixelSize: Theme.px(12); font.weight: Font.DemiBold }
 
     Item {
         width: parent.width
-        height: 72
-        Face { id: face; size: 68; person: ({ id: sheet.picture ? 0 : sheet.was.id, name: [firstName.text, lastName.text].join(" ").trim() || company.text, photo: sheet.picture ? "new" + sheet.turn : sheet.picture === "" ? "" : sheet.was.photo }) }
+        height: Theme.px(72)
+        Face { id: face; size: Theme.px(68); person: ({ id: sheet.picture ? 0 : sheet.was.id, name: [firstName.text, lastName.text].join(" ").trim() || company.text, photo: sheet.picture ? "new" + sheet.turn : sheet.picture === "" ? "" : sheet.was.photo }) }
         Flow {
             anchors { left: face.right; leftMargin: 14; right: parent.right; verticalCenter: parent.verticalCenter }
             spacing: 6
-            PillButton { implicitHeight: 30; glyph: "photo-camera"; text: qsTr("Picture…"); onClicked: { from.active = true; from.item.open(); } }
-            PillButton { visible: !!sheet.picture || (sheet.picture === undefined && !!sheet.was.photo); implicitHeight: 30; text: qsTr("Without"); onClicked: sheet.picture = sheet.was.photo ? "" : undefined }
+            PillButton { implicitHeight: Theme.px(30); glyph: "photo-camera"; text: qsTr("Picture…"); onClicked: { from.active = true; from.item.open(); } }
+            PillButton { visible: !!sheet.picture || (sheet.picture === undefined && !!sheet.was.photo); implicitHeight: Theme.px(30); text: qsTr("Without"); onClicked: sheet.picture = sheet.was.photo ? "" : undefined }
         }
     }
     TextBox { id: firstName; width: parent.width; label: qsTr("First name") }
@@ -144,7 +144,7 @@ Sheet {
     TextBox { id: department; visible: sheet.more; width: parent.width; label: qsTr("Department") }
     TextBox { id: job; width: parent.width; label: qsTr("Job") }
     TextBox { id: role; visible: sheet.more; width: parent.width; label: qsTr("Role") }
-    PillButton { visible: !sheet.more; implicitHeight: 28; glyph: "keyboard-arrow-down"; text: qsTr("More of the name"); onClicked: { sheet.more = true; middle.input.forceActiveFocus(); } }
+    PillButton { visible: !sheet.more; implicitHeight: Theme.px(28); glyph: "keyboard-arrow-down"; text: qsTr("More of the name"); onClicked: { sheet.more = true; middle.input.forceActiveFocus(); } }
     Several { id: phones; app: sheet.app; width: parent.width; title: qsTr("Phone"); glyph: "call"; hint: qsTr("Number"); kinds: ["mobile", "home", "work", "main", "fax", "pager", "school", "other"] }
     Several { id: emails; app: sheet.app; width: parent.width; title: qsTr("E-mail"); glyph: "mail"; hint: qsTr("Address"); kinds: ["home", "work", "school", "other"] }
     Several { id: addresses; app: sheet.app; width: parent.width; title: qsTr("Address"); glyph: "location-on"; address: true; kinds: ["home", "work", "school", "other"] }
@@ -160,7 +160,7 @@ Sheet {
             model: [...new Set([...sheet.app.mirror.people.labels.map(one => one.name), ...sheet.labels])]
             Chip { required property string modelData; glyph: "label"; text: modelData; tint: Theme.accent; set: sheet.labels.includes(modelData); onClicked: sheet.labels = set ? sheet.labels.filter(one => one !== modelData) : [...sheet.labels, modelData] }
         }
-        TextBox { id: label; width: 150; implicitHeight: 28; hint: qsTr("New label"); onAccepted: sheet.addLabel() }
+        TextBox { id: label; width: Theme.px(150); implicitHeight: Theme.px(28); hint: qsTr("New label"); onAccepted: sheet.addLabel() }
     }
     Head { text: qsTr("Notes") }
     TextArea { id: notes; width: parent.width; radius: 14; least: 64; most: 200; enterSends: false }

@@ -8,8 +8,8 @@ Window {
     required property var mirror // Mirror
     readonly property var state: mirror.state
     readonly property bool filled: visibility === Window.Maximized || visibility === Window.FullScreen
-    readonly property bool compact: width < 760 // one thing at a time, and the side comes over it
-    readonly property int sideWidth: compact ? 0 : 212
+    readonly property bool compact: width < Theme.px(760) // one thing at a time, and the side comes over it
+    readonly property int sideWidth: compact ? 0 : Theme.px(212)
     readonly property bool sheetOpen: [form, merging, repeated, account, google, conflict, preferences, files, question, picker, drawer].some(s => s.open)
     property bool looking: false // in a narrow window: the contact and not the list
     property double current: 0 // id
@@ -41,8 +41,8 @@ Window {
     title: (person?.name ? person.name + " — " : "") + "Contacts"
     width: 1040
     height: 700
-    minimumWidth: 340
-    minimumHeight: 480
+    minimumWidth: Math.max(340, Theme.px(340))
+    minimumHeight: Math.max(480, Math.min(Theme.px(480), Screen.desktopAvailableHeight * 0.9))
     visible: true
 
     function come(id, file) {
@@ -152,7 +152,7 @@ Window {
         ask(qsTr("Take %1 away").arg(Say.name(one.name)), (one.unsent ? qsTr("%n change(s) didn't get to the server yet, and would be lost.", "", one.unsent) + " " : "") + (one.kind === "google" ? qsTr("Its contacts leave this computer, and the permission is given back to Google. In your account there nothing changes. Other programs with the same client ID, like Waldrich Calendar, have to sign in again.") : qsTr("Its contacts and its password leave this computer. On the server nothing changes.")), [{ name: qsTr("Take it away"), glyph: "delete", danger: true, act: () => mirror.act("RemoveAccount", [one.id]) }], one.unsent ? "warning" : "delete");
     }
 
-    Component.onCompleted: { Theme.pace = mirror.pace; Say.mirror = mirror; rest(); }
+    Component.onCompleted: { Say.mirror = mirror; rest(); }
     Connections { target: window.mirror; function onFailed(text) { window.toast(text, "error"); } function onListed() { window.read(); } }
     Frame { id: frame; window: window; radius: 12 }
 
@@ -204,7 +204,7 @@ Window {
     Loader { // beside
         active: !window.compact
         enabled: !window.sheetOpen // or Tab would leave the sheet
-        anchors { left: parent.left; leftMargin: 10; top: parent.top; topMargin: 50; bottom: parent.bottom; bottomMargin: 12 }
+        anchors { left: parent.left; leftMargin: 10; top: parent.top; topMargin: 36 + Theme.px(14); bottom: parent.bottom; bottomMargin: 12 }
         width: window.sideWidth - 20
         sourceComponent: Side { app: window }
     }
@@ -214,8 +214,8 @@ Window {
         enabled: !window.sheetOpen
         anchors { fill: parent; leftMargin: window.sideWidth + (window.compact ? 10 : 14); rightMargin: window.compact ? 10 : 12; topMargin: 12; bottomMargin: 12 }
         readonly property bool one: window.compact && window.looking
-        GlyphButton { id: back; visible: main.one; x: 72; y: 1; glyph: "arrow-back"; size: 19; label: qsTr("Back"); onClicked: { window.looking = false; window.rest(); } }
-        Text { x: window.compact ? (main.one ? 106 : 78) : 4; width: parent.width - x - tools.width - 8; height: 30; elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter; text: main.one ? window.person?.name ?? "" : window.scopeName; textFormat: Text.PlainText; color: Theme.text; font.pixelSize: window.compact ? 14 : 17; font.weight: Font.DemiBold }
+        GlyphButton { id: back; visible: main.one; x: 72; y: 1; glyph: "arrow-back"; size: Theme.px(19); label: qsTr("Back"); onClicked: { window.looking = false; window.rest(); } }
+        Text { x: window.compact ? (main.one ? 78 + Theme.px(28) : 78) : 4; width: parent.width - x - tools.width - 8; height: Theme.px(30); elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter; text: main.one ? window.person?.name ?? "" : window.scopeName; textFormat: Text.PlainText; color: Theme.text; font.pixelSize: Theme.px(window.compact ? 14 : 17); font.weight: Font.DemiBold }
         Row {
             id: tools
             anchors.right: parent.right
@@ -223,14 +223,14 @@ Window {
             spacing: 2
             GlyphButton { visible: window.compact && !main.one; glyph: "contacts"; label: qsTr("Address books"); onClicked: drawer.open = true }
             GlyphButton { visible: !window.compact; glyph: "settings"; label: qsTr("Preferences"); onClicked: preferences.open = true }
-            GlyphButton { visible: !main.one; glyph: "add"; size: 21; tint: Theme.accent; label: qsTr("New contact"); onClicked: window.create() }
+            GlyphButton { visible: !main.one; glyph: "add"; size: Theme.px(21); tint: Theme.accent; label: qsTr("New contact"); onClicked: window.create() }
         }
         Rectangle { // what has to be known or decided
             id: bar
             readonly property var one: window.troubles[0] ?? null
             property var last: ({ text: "", actions: [] })
             onOneChanged: if (one) last = one
-            y: 40
+            y: 10 + Theme.px(30)
             width: parent.width
             height: one ? inside.height + 16 : 0
             Behavior on height { NumberAnimation { duration: Theme.calm; easing.type: Easing.OutCubic } }
@@ -241,15 +241,15 @@ Window {
             border.color: Qt.alpha(Theme.warning, 0.35)
             Accessible.role: Accessible.AlertMessage
             Accessible.name: last.text
-            Glyph { x: 12; y: 10; size: 18; name: "warning"; color: Theme.warning }
+            Glyph { x: 12; y: 10; size: Theme.px(18); name: "warning"; color: Theme.warning }
             Flow {
                 id: inside
-                x: 40
+                x: 22 + Theme.px(18)
                 y: 8
-                width: parent.width - 80
+                width: parent.width - x - 12 - Theme.px(28)
                 spacing: 8
-                Text { width: Math.min(implicitWidth, inside.width); height: Math.max(implicitHeight, 24); verticalAlignment: Text.AlignVCenter; wrapMode: Text.Wrap; lineHeight: 1.12; text: bar.last.text + (window.troubles.length > 1 ? " " + qsTr("(and %n more)", "", window.troubles.length - 1) : ""); textFormat: Text.PlainText; color: Theme.text; font.pixelSize: 12 }
-                Repeater { model: bar.last.actions; PillButton { required property var modelData; implicitHeight: 24; danger: modelData.danger === true; text: modelData.name; onClicked: modelData.act() } }
+                Text { width: Math.min(implicitWidth, inside.width); height: Math.max(implicitHeight, Theme.px(24)); verticalAlignment: Text.AlignVCenter; wrapMode: Text.Wrap; lineHeight: 1.12; text: bar.last.text + (window.troubles.length > 1 ? " " + qsTr("(and %n more)", "", window.troubles.length - 1) : ""); textFormat: Text.PlainText; color: Theme.text; font.pixelSize: Theme.px(12) }
+                Repeater { model: bar.last.actions; PillButton { required property var modelData; implicitHeight: Theme.px(24); danger: modelData.danger === true; text: modelData.name; onClicked: modelData.act() } }
             }
             GlyphButton { visible: !!bar.last.close; anchors { right: parent.right; rightMargin: 6 } y: 5; glyph: "close"; label: qsTr("I saw it"); onClicked: bar.last.close() }
         }
@@ -263,7 +263,7 @@ Window {
             PersonList {
                 id: pane
                 app: window
-                width: window.compact ? parent.width : Math.min(330, Math.round(parent.width * 0.4))
+                width: window.compact ? parent.width : Math.min(Theme.px(330), Math.round(parent.width * 0.4))
                 height: parent.height
                 x: -60 * holder.over
                 opacity: 1 - holder.over
@@ -283,7 +283,7 @@ Window {
             }
         }
     }
-    WindowButtons { x: 18; y: 17.5; window: window }
+    WindowButtons { x: 18; y: 2.5 + Theme.px(15); window: window }
     DropArea { // a file of contacts
         anchors.fill: parent
         enabled: !window.sheetOpen
@@ -308,7 +308,7 @@ Window {
         Rectangle {
             x: parent.width - width * drawer.shown - 8
             y: 8
-            width: 252
+            width: Math.min(parent.width - 16, Theme.px(252))
             height: parent.height - 16
             radius: 16
             opacity: drawer.shown

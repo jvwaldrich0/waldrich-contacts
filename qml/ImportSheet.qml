@@ -66,9 +66,9 @@ Sheet {
         active: false
         sourceComponent: FileDialog { currentFolder: sheet.documents; title: qsTr("Import"); nameFilters: [qsTr("Contacts (*.vcf *.vcard)"), qsTr("All files (*)")]; onAccepted: sheet.look(sheet.app.mirror.local(selectedFile)) }
     }
-    component Words: Text { width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.12; textFormat: Text.PlainText; color: Theme.text; font.pixelSize: 13 }
+    component Words: Text { width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.12; textFormat: Text.PlainText; color: Theme.text; font.pixelSize: Theme.px(13) }
     Words { text: [qsTr("%n new contact(s)", "", sheet.inside.fresh ?? 0), sheet.inside.same ? qsTr("%n already here", "", sheet.inside.same) : "", sheet.inside.changed ? qsTr("%n here in another version", "", sheet.inside.changed) : ""].filter(t => t).join(", ") + "." }
-    Text { text: qsTr("To the address book"); color: Theme.dim; font.pixelSize: 12 }
+    Text { text: qsTr("To the address book"); color: Theme.dim; font.pixelSize: Theme.px(12) }
     Flow {
         width: parent.width
         spacing: 6

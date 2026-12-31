@@ -104,10 +104,10 @@ Calling or texting through the phone (Waldrich Connect has no way to be asked fo
 
 ## Install
 
-You need Qt 6.9 or later with SQLite, KWindowSystem 6, libpsl, libsecret, CMake and a C++20 compiler. On Arch Linux:
+You need Qt 6.9 or later with SQLite, KConfig and KWindowSystem 6, libpsl, libsecret, CMake and a C++20 compiler. On Arch Linux:
 
 ```sh
-sudo pacman -S --needed base-devel git cmake qt6-declarative qt6-svg qt6-tools kwindowsystem libpsl libsecret
+sudo pacman -S --needed base-devel git cmake qt6-declarative qt6-svg qt6-tools kconfig kwindowsystem libpsl libsecret
 git clone https://github.com/jvwaldrich0/waldrich-contacts
 cd waldrich-contacts
 ./install.sh
