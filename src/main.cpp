@@ -2,6 +2,7 @@
 #include "decoder.h"
 #include "mirror.h"
 
+#include <KWindowSystem>
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QDBusConnection>
@@ -26,6 +27,7 @@ public:
 
 public Q_SLOTS:
     Q_SCRIPTABLE void Show(qlonglong id) { Q_EMIT asked(double(id), {}); }
+    Q_SCRIPTABLE void Token(const QString &token) { KWindowSystem::setCurrentXdgActivationToken(token); } // before one of the others, so that Wayland lets it come to the front
     Q_SCRIPTABLE void Open(const QString &file) { Q_EMIT asked(0, file); }
 
 Q_SIGNALS:

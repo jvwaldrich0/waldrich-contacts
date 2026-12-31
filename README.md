@@ -72,6 +72,10 @@ systemctl --user status waldrich-contacts    # is it running
 journalctl --user -u waldrich-contacts       # what it said
 ```
 
+### In the search of the desktop
+
+Plasma's search finds the contacts by name, company, phone and e-mail, and so does what else follows the [protocol of Waldrich](https://github.com/jvwaldrich0/waldrich/blob/main/docs/protocol.md). A result opens the contact, copies the number or begins an e-mail. The service answers, at most 5 at a time, and doesn't write down what was looked for. *System Settings → Search → Plasma Search* turns it off.
+
 ### Claude and other assistants
 
 `waldrich-contactsd --mcp` is a local [MCP](https://modelcontextprotocol.io) server. It finds and reads contacts and birthdays, and can't change them. For Claude Code:
@@ -145,9 +149,10 @@ Early, and developed on one machine: Arch Linux, Plasma 6.7, Qt 6.12.
 - The service was killed at any moment, and had its files damaged and its disk full.
 - Pictures are read by a helper process that can't open files or use the network.
 - Tested on X11 and on Wayland (KWin), in virtual screens.
+- Found and opened from KRunner on X11 (Xwayland) and Wayland. Its two actions, the number and the e-mail, were tested against stand-ins for Klipper and the portal.
 - Not tried: **a real Google account, and the servers of Nextcloud, Fastmail and iCloud**, KWallet with a real login, a real graphics card, a screen reader.
 
-The interface is in English, Portuguese and Spanish; the languages are in `i18n/`. To run the tests: `cmake --build build --target tst_card tst_store tst_sync tst_google tst_window && ctest --test-dir build`. They show nothing and stay on this computer.
+The interface is in English, Portuguese and Spanish; the languages are in `i18n/`. To run the tests: `cmake --build build --target tst_card tst_store tst_sync tst_google tst_window tst_look tst_answers waldrich-contactsd && ctest --test-dir build`. They show nothing and stay on this computer. `tst_answers` is there when KRunner is.
 
 ## License
 

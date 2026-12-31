@@ -599,6 +599,19 @@
     </message>
 </context>
 <context>
+    <name>Finder</name>
+    <message>
+        <location filename="../src/finder.cpp" line="32"/>
+        <source>Copy the number</source>
+        <translation>Copiar el número</translation>
+    </message>
+    <message>
+        <location filename="../src/finder.cpp" line="32"/>
+        <source>Write an e-mail</source>
+        <translation>Escribir un correo</translation>
+    </message>
+</context>
+<context>
     <name>Google</name>
     <message>
         <location filename="../src/google.cpp" line="40"/>

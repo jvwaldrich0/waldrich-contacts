@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The service that keeps the contacts, the same as on their servers: it is there from login on, with or without the window.
+#include "finder.h"
 #include "mcp.h"
 #include "service.h"
 
@@ -59,6 +60,8 @@ int main(int argc, char *argv[])
 #else
     Service service(&store, &clock, &keyring);
 #endif
+    Finder finder(&service);
+    Answers answers(&finder, QStringLiteral(APP_ID));
     if (!service.claim()) {
         qWarning("There is no session bus, or another program has the name " APP_ID);
         return 1;
